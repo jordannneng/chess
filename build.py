@@ -23,7 +23,7 @@ def page(pwa):
         head=('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16181d">'
               '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">'
               '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
-              '<meta name="apple-mobile-web-app-title" content="Openings"><meta name="apple-mobile-web-app-status-bar-style" content="default">'
+              '<meta name="apple-mobile-web-app-title" content="Openings"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
               '<style>@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter.woff2) format("woff2")}</style>')
         h=re.sub(r'<!--HEAD-->.*?<!--/HEAD-->',lambda m:head,h,flags=re.S)
         h=h.replace('<!--PWA-->','<script>'+js(W+'register.js')+'</script>')

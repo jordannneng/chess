@@ -34,6 +34,7 @@ function renderScore(){
     out.push(`<li><span class="n">${i/2+1}</span>${cell(i)}${cell(i+1)}</li>`);
   }
   $("score").innerHTML=out.join("");
+  const cur=$("score").querySelector(".cur");if(cur)cur.scrollIntoView({block:"nearest"});
 }
 function rvAuto(){
   clearTimeout(rv.timer);const r=rv.r;
