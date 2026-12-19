@@ -7,13 +7,16 @@ root=os.path.dirname(os.path.abspath(__file__))
 V=root+'/vendor/';A=root+'/app/';W=root+'/pwa/'
 read=lambda f:open(f,encoding='utf-8').read()
 js=lambda f:read(f).replace('</script','<\\/script')
+APP=['sched.js','course.js','plan.js','judge.js','store.js','queue.js','board.js','lesson.js','session.js','home.js']
 def page(pwa):
     css=read(V+'chessground.cburnett.css')
     names={'pawn':'P','bishop':'B','knight':'N','rook':'R','queen':'Q','king':'K'}
     pieces=[".%s%s{background-image:%s}"%(m.group(2)[0],names[m.group(1)],m.group(3)) for m in re.finditer(r"\.cg-wrap piece\.(\w+)\.(white|black) \{\s*background-image: (url\('[^']+'\));",css)]
     assert len(pieces)==12
     h=read(A+'app.html')
-    app='\n'.join(js(A+f) for f in ['sched.js','course.js','plan.js','judge.js','store.js','queue.js','board.js','lesson.js','session.js','home.js'])
+    files=[A+f for f in APP]
+    if pwa:files[-1:-1]=[A+'cloud.js',W+'config.js']  # sync only in the app; the artifact keeps Claude sync
+    app='\n'.join(js(f) for f in files)
     for k,v in [('/*PIECES*/','\n'.join(pieces)),('/*CHESSJS*/',js(V+'chess.js')),('/*FSRS*/',js(V+'ts-fsrs.umd.js')),('/*COURSES*/',read(V+'courses.json')),('/*LN*/',read(V+'ln.json')),('/*ALTS*/',read(V+'alts.json')),('/*APP*/',app)]:
         assert k in h,k;h=h.replace(k,v,1)
     if pwa:

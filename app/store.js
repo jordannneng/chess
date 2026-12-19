@@ -40,13 +40,16 @@ function loadLocal(){
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
 const put=(id,doc)=>{if(db&&uid)db.doc(P(id)).set(doc).catch(()=>{})};
-function putCard(key){const c=ST.cards[key];if(c)put('mc-'+dhash(key),{kind:'mcard',key,c,t:c.t||Date.now()})}
-function putCourse(cid){const p=ST.progress[cid];if(p)put('course-'+cid,{kind:'course',id:cid,p,t:p.t||Date.now()})}
-function putMeta(){put('meta2',{kind:'meta2',cfg:ST.cfg,lastPlayed:ST.lastPlayed,day:ST.day,t:ST.t||Date.now()})}
+/* listeners for changes that should reach other devices (cloud.js) */
+const changeHooks=[];const changed=(kind,id)=>{for(const f of changeHooks)try{f(kind,id)}catch(e){}};
+function onChange(f){changeHooks.push(f)}
+function putCard(key){changed('card',key);const c=ST.cards[key];if(c)put('mc-'+dhash(key),{kind:'mcard',key,c,t:c.t||Date.now()})}
+function putCourse(cid){changed('course',cid);const p=ST.progress[cid];if(p)put('course-'+cid,{kind:'course',id:cid,p,t:p.t||Date.now()})}
+function putMeta(){changed('meta');put('meta2',{kind:'meta2',cfg:ST.cfg,lastPlayed:ST.lastPlayed,day:ST.day,t:ST.t||Date.now()})}
 function logDay(now){return new Date(sched.dayStart(now)).toISOString().slice(0,10)}
 function putLog(d){put('rlog-'+d,{kind:'rlog',d,r:ST.log.filter(x=>x.d===d),t:Date.now()})}
-function logReview(key,ok,now){const d=logDay(now);ST.log.push({k:key,t:now,ok:!!ok,d});putLog(d)}
-function importText(text){const n=mergeState(ST,parseExport(text));saveLocal();
+function logReview(key,ok,now){const d=logDay(now);ST.log.push({k:key,t:now,ok:!!ok,d});changed('log');putLog(d)}
+function importText(text){const n=mergeState(ST,parseExport(text));saveLocal();changed('all');
   if(db&&uid){for(const k in ST.cards)putCard(k);for(const k in ST.progress)putCourse(k);for(const d of new Set(ST.log.map(x=>x.d)))putLog(d);putMeta()}
   return n}
 async function connect(){
@@ -68,6 +71,6 @@ async function connect(){
     putMeta();saveLocal();return true;
   }catch(e){db=null;return false}
 }
-const api={KEY,mergeState,exportState,parseExport,importText,spreadNew,newer,migrateDone,ST,loadLocal,saveLocal,putCard,putCourse,putMeta,logReview,connect};
+const api={KEY,onChange,mergeState,exportState,parseExport,importText,spreadNew,newer,migrateDone,ST,loadLocal,saveLocal,putCard,putCourse,putMeta,logReview,connect};
 if(isNode)module.exports=api;else Object.assign(root,api);
 })(typeof globalThis!=='undefined'?globalThis:this);
