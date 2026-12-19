@@ -105,7 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{font:600 18px var(--sans);margin:0 0 14px}
 dialog label{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:10px 0}
 dialog input,dialog select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit}
-dialog input{width:80px}dialog input[type=email]{width:210px}dialog input.wide{width:130px}dialog input[type=checkbox]{width:18px;height:18px}
+dialog input{width:80px}dialog input[type=email],dialog input[type=password]{width:210px}dialog input.wide{width:130px}dialog input[type=checkbox]{width:18px;height:18px}
 dialog h3{font:600 14px var(--sans);margin:20px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
 dialog label.col{flex-direction:column;align-items:stretch;gap:6px}dialog textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:6px 8px;font:13px/1.4 var(--sans);resize:vertical}
 .err{color:var(--bad);min-height:1em}
@@ -146,11 +146,10 @@ dialog label.col{flex-direction:column;align-items:stretch;gap:6px}dialog textar
 <div class="ctl"><button type="button" class="btn small" id="fReset">Reset scheduling to defaults</button></div>
 <div id="syncBox" hidden>
 <h3>Sync</h3>
-<div id="syncOut"><p class="lmeta">Sign in with the same email on your Mac and iPhone to keep them in step. You'll get a code by email, no password.</p>
-<label>Email <input id="cEmail" type="email" autocomplete="email" spellcheck="false"></label>
-<div class="ctl"><button type="button" class="btn small" id="cSend">Send code</button></div>
-<div id="cCodeRow" hidden><label>Code from the email <input id="cCode" type="text" inputmode="numeric" autocomplete="one-time-code" class="wide"></label>
-<div class="ctl"><button type="button" class="btn small pri" id="cVerify">Sign in</button></div></div></div>
+<div id="syncOut"><p class="lmeta">Sign in with the same email and password on your Mac and iPhone to keep them in step.</p>
+<label>Email <input id="cEmail" type="email" autocomplete="username" spellcheck="false"></label>
+<label>Password <input id="cPass" type="password" autocomplete="current-password"></label>
+<div class="ctl"><button type="button" class="btn small pri" id="cIn">Sign in</button><button type="button" class="btn small" id="cUp">Create account</button></div></div>
 <div id="syncIn" hidden><p class="lmeta" id="cWho"></p><div class="ctl"><button type="button" class="btn small" id="cNow">Sync now</button><button type="button" class="btn small quiet" id="cOut">Sign out</button></div></div>
 <p class="lmeta" id="cMsg" aria-live="polite"></p>
 </div>

@@ -7,7 +7,7 @@ It installs as an app and works offline:
 - **iPhone:** open the site in Safari, tap Share, then *Add to Home Screen*.
 - **Mac:** open the site in Safari and choose File > *Add to Dock* (or use Chrome's install button in the address bar).
 
-Progress lives on the device and syncs through Supabase once you sign in (Settings > Sync, emailed code). Settings > *Move progress between devices* exports and imports a file too.
+Progress lives on the device and syncs through Supabase once you sign in (Settings > Sync, email and password). Settings > *Move progress between devices* exports and imports a file too.
 
 ## Working on it
 
@@ -22,6 +22,6 @@ node test/e2e.cjs dist/index.html out/ # full walkthrough with screenshots
 
 - `app/` trainer code and page, `vendor/` chess.js, ts-fsrs, piece set, course data
 - `pwa/` service worker, manifest, icons, Inter font (SIL OFL), Supabase project URL + publishable key (public by design)
-- `app/cloud.js` sync client, `supabase/schema.sql` the table, row-level security and `push_docs` (newer row wins)
+- `app/cloud.js` sync client (email + password auth), `supabase/schema.sql` the table, row-level security and `push_docs` (newer row wins)
 
 Only `main` deploys to GitHub Pages. Do day-to-day work on a branch and merge when a batch is ready. A new deploy shows an *Update ready* button in the app instead of reloading mid-review.
