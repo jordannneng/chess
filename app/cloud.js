@@ -1,4 +1,4 @@
-/* Cloud sync through Supabase: sign in with an emailed code, then pull other devices' changes
+/* Cloud sync through Supabase: sign in with email and password, then pull other devices' changes
    and push this device's. Works offline: changes wait in an outbox until the next sync.
    The server keeps whichever copy of a row is newer (push_docs), so devices can't undo each other. */
 (function(root){
@@ -58,14 +58,14 @@ function Cloud({url,key,fetch:f,storage,now}){
     try{keep((await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:me.refresh})})).body)}
     catch(e){if(e.status===400||e.status===401){signOutLocal();throw new Error('Signed out. Sign in again to keep syncing.')}throw e}
   }
-  async function sendCode(email){
-    await call('/auth/v1/otp',{method:'POST',body:JSON.stringify({email,create_user:true})});me.pendingEmail=email;save();
+  async function started(st){me.cursor=null;me.out={...emptyOut(),all:true};save();emit();return sync(st)}
+  async function signIn(email,password,st){
+    keep((await call('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})})).body);me.email=email;return started(st);
   }
-  async function verify(code,st){
-    const email=me.pendingEmail;if(!email)throw new Error('Send a code first.');
-    keep((await call('/auth/v1/verify',{method:'POST',body:JSON.stringify({type:'email',email,token:String(code).trim()})})).body);
-    me.email=email;delete me.pendingEmail;me.cursor=null;me.out={...emptyOut(),all:true};save();emit();
-    return sync(st);
+  async function signUp(email,password,st){
+    const {body}=await call('/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password})});
+    if(!body||!body.access_token){const e=new Error('Account made. Click the confirmation link Supabase emailed you, then sign in here.');e.confirm=true;throw e}
+    keep(body);me.email=email;return started(st);
   }
   function signOutLocal(){const keepOut=me.out;me={out:keepOut};save();emit()}
   async function signOut(){try{if(me.access)await call('/auth/v1/logout',{method:'POST'},true)}catch(e){}signOutLocal()}
@@ -109,7 +109,7 @@ function Cloud({url,key,fetch:f,storage,now}){
     })();
     emit();return busy;
   }
-  return {status,sendCode,verify,signOut,sync,mark,onStatus:fn=>listeners.push(fn),get pendingEmail(){return me.pendingEmail||''}};
+  return {status,signIn,signUp,signOut,sync,mark,onStatus:fn=>listeners.push(fn)};
 }
 const api={Cloud,rowsFor,stateFromRows,SKEY};
 if(isNode)module.exports=api;else Object.assign(root,api);

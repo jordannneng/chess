@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert');
 const {Cloud,rowsFor,stateFromRows}=require('../app/cloud.js');
 
-/* A small stand-in for Supabase: email code auth, the docs table and push_docs (newer row wins). */
+/* A small stand-in for Supabase: email + password auth, the docs table and push_docs (newer row wins). */
 function fakeSupabase(){
   const rows=new Map();let clock=Date.parse('2026-12-19T00:00:00Z'),tokens=0;const users={};
   let offline=false;
@@ -10,12 +10,12 @@ function fakeSupabase(){
     if(offline)throw new TypeError('Failed to fetch');
     const u=new URL(url),body=opt.body?JSON.parse(opt.body):null,h=opt.headers||{};
     assert.strictEqual(h.apikey,'pk');
-    if(u.pathname==='/auth/v1/otp'){users[body.email]=users[body.email]||'u-'+body.email;return res(200,{})}
-    const session=email=>{const t='a'+(++tokens);return {access_token:t,refresh_token:'r-'+email,expires_in:3600,user:{id:users[email],email}}};
-    if(u.pathname==='/auth/v1/verify')return body.token==='123456'?res(200,session(body.email)):res(403,{msg:'Token has expired or is invalid'});
+    const session=email=>{const t='a'+(++tokens);return {access_token:t,refresh_token:'r-'+email,expires_in:3600,user:{id:users[email].id,email}}};
+    if(u.pathname==='/auth/v1/signup'){if(users[body.email])return res(422,{msg:'User already registered'});users[body.email]={id:'u-'+body.email,pw:body.password};return res(200,session(body.email))}
+    if(u.pathname==='/auth/v1/token'&&u.searchParams.get('grant_type')==='password')return users[body.email]&&users[body.email].pw===body.password?res(200,session(body.email)):res(400,{error_description:'Invalid login credentials'});
     if(u.pathname==='/auth/v1/token')return res(200,session(body.refresh_token.slice(2)));
     if(u.pathname==='/auth/v1/logout')return res(204);
-    const uid=users[Object.keys(users).find(e=>h.authorization)]; // single user in these tests
+    const uid=users[Object.keys(users)[0]].id; // single user in these tests
     if(u.pathname==='/rest/v1/rpc/push_docs'){clock+=1000;const ts=new Date(clock).toISOString();
       for(const x of body.items){const k=uid+'|'+x.id,o=rows.get(k);if(!o||o.t<x.t)rows.set(k,{...x,updated_at:ts})}return res(204)}
     if(u.pathname==='/rest/v1/docs'){
@@ -41,11 +41,11 @@ test('two devices sync through the server, newer move wins',async()=>{
   const sb=fakeSupabase();const mk=()=>Cloud({url:'https://x.supabase.co',key:'pk',fetch:sb.fetch,storage:mem()});
   const A=mk(),B=mk(),sa=state(),sbs=state();
   sa.cards['sic|1']={due:10,t:100};sa.log.push({k:'sic|1',t:100,ok:true,d:'d'});
-  await A.sendCode('j@x');await assert.rejects(A.verify('000000',sa),/invalid/);
-  await A.verify('123456',sa);
+  await assert.rejects(A.signIn('j@x','pw123456',sa),/Invalid login/);
+  await A.signUp('j@x','pw123456',sa);
   assert.ok(A.status().signedIn);assert.strictEqual(sb.rows.size,3);
   sbs.cards['sic|1']={due:1,t:50};sbs.cards['sco|2']={due:2,t:60};
-  await B.sendCode('j@x');await B.verify('123456',sbs);
+  await assert.rejects(B.signIn('j@x','wrong',sbs),/Invalid login/);await B.signIn('j@x','pw123456',sbs);
   assert.strictEqual(sbs.cards['sic|1'].due,10,'B picks up the newer review from A');
   assert.strictEqual(sbs.log.length,1);
   await A.sync(sa);assert.ok(sa.cards['sco|2'],'A gets B\'s card');
@@ -54,7 +54,7 @@ test('two devices sync through the server, newer move wins',async()=>{
 
 test('offline changes wait in the outbox',async()=>{
   const sb=fakeSupabase();const A=Cloud({url:'https://x.supabase.co',key:'pk',fetch:sb.fetch,storage:mem()});const s=state();
-  await A.sendCode('j@x');await A.verify('123456',s);
+  await A.signUp('j@x','pw123456',s);
   sb.setOffline(true);
   s.cards.k={due:3,t:200};A.mark('card','k');s.log.push({k:'k',t:200,ok:false,d:'d'});
   await assert.rejects(A.sync(s));assert.ok(A.status().pending);assert.match(A.status().error,/fetch/);
@@ -66,7 +66,13 @@ test('offline changes wait in the outbox',async()=>{
 test('paging pulls more than one page',async()=>{
   const sb=fakeSupabase();const A=Cloud({url:'https://x.supabase.co',key:'pk',fetch:sb.fetch,storage:mem()}),B=Cloud({url:'https://x.supabase.co',key:'pk',fetch:sb.fetch,storage:mem()});
   const s=state();for(let i=0;i<2300;i++)s.cards['c|'+i]={due:i,t:i+1};
-  await A.sendCode('j@x');await A.verify('123456',s);
-  const t=state();await B.sendCode('j@x');await B.verify('123456',t);
+  await A.signUp('j@x','pw123456',s);
+  const t=state();await B.signIn('j@x','pw123456',t);
   assert.strictEqual(Object.keys(t.cards).length,2300);
+});
+
+test('sign up with email confirmation on asks to confirm first',async()=>{
+  const f=async()=>({ok:true,status:200,headers:new Map(),text:async()=>JSON.stringify({id:'u',email:'j@x',confirmation_sent_at:'now'})});
+  const A=Cloud({url:'https://x.supabase.co',key:'pk',fetch:f,storage:mem()});
+  await assert.rejects(A.signUp('j@x','pw123456',state()),/confirmation link/);assert.ok(!A.status().signedIn);
 });

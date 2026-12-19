@@ -95,16 +95,16 @@ function setupCloud(){
     if(s.error)$("cMsg").textContent=/fetch|network|load failed/i.test(s.error)?"Offline. Changes will sync when you're back online.":s.error;else if(s.signedIn)$("cMsg").textContent="";
     if(document.body.dataset.view==="home")$("foot").textContent=footText(false)}
   cloud.onStatus(paint);paint(cloud.status());
-  $("cCodeRow").hidden=!cloud.pendingEmail;if(cloud.pendingEmail)$("cEmail").value=cloud.pendingEmail;
-  const send=()=>{const e=$("cEmail").value.trim();if(!/^\S+@\S+\.\S+$/.test(e)){$("cMsg").textContent="Enter your email address.";return}
-    $("cSend").disabled=true;$("cMsg").textContent="Sending…";
-    cloud.sendCode(e).then(()=>{$("cCodeRow").hidden=false;$("cMsg").textContent=`Code sent to ${e}. It can take a minute.`;$("cCode").focus()},err=>{$("cMsg").textContent=err.message}).finally(()=>{$("cSend").disabled=false})};
-  const verify=()=>{const c=$("cCode").value.replace(/\s/g,"");if(!c)return;$("cVerify").disabled=true;$("cMsg").textContent="Signing in…";
-    cloud.verify(c,ST).then(()=>{saveLocal();$("cCode").value="";$("cMsg").textContent="Signed in and synced.";applyFsrs();applyTheme();renderHome()},err=>{$("cMsg").textContent=/fetch/i.test(err.message)?"You're offline.":err.message}).finally(()=>{$("cVerify").disabled=false})};
-  $("cSend").onclick=send;$("cVerify").onclick=verify;
-  $("cEmail").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send()}});
-  $("cCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();verify()}});
-  $("cNow").onclick=run;$("cOut").onclick=()=>cloud.signOut().then(()=>{$("cMsg").textContent="Signed out. Your progress stays on this device.";$("cCodeRow").hidden=true});
+  const go=up=>{const e=$("cEmail").value.trim(),pw=$("cPass").value;
+    if(!/^\S+@\S+\.\S+$/.test(e)){$("cMsg").textContent="Enter your email address.";return}
+    if(pw.length<(up?8:1)){$("cMsg").textContent=up?"Use a password of at least 8 characters.":"Enter your password.";return}
+    $("cIn").disabled=$("cUp").disabled=true;$("cMsg").textContent=up?"Creating your account…":"Signing in…";
+    (up?cloud.signUp(e,pw,ST):cloud.signIn(e,pw,ST)).then(()=>{saveLocal();$("cPass").value="";$("cMsg").textContent="Signed in and synced.";applyFsrs();applyTheme();renderHome()},
+      err=>{$("cMsg").textContent=/fetch|load failed/i.test(err.message)?"You're offline.":/invalid login/i.test(err.message)?"Wrong email or password. New here? Use Create account.":/not confirmed/i.test(err.message)?"Click the confirmation link Supabase emailed you first.":err.message})
+      .finally(()=>{$("cIn").disabled=$("cUp").disabled=false})};
+  $("cIn").onclick=()=>go(false);$("cUp").onclick=()=>go(true);
+  $("cPass").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go(false)}});
+  $("cNow").onclick=run;$("cOut").onclick=()=>cloud.signOut().then(()=>{$("cMsg").textContent="Signed out. Your progress stays on this device."});
   run();
 }
 connect().then(ok=>{$("foot").textContent=footText(ok);applyFsrs();applyTheme();if(document.body.dataset.view==="home")renderHome()});
