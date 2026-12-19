@@ -77,6 +77,8 @@ $("xFile").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(xImport);e.
 $("xCopy").onclick=()=>{const t=$("xText");t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>$("xMsg").textContent="Copied.",()=>{try{document.execCommand("copy");$("xMsg").textContent="Copied."}catch(e){}})};
 $("xPaste").onclick=()=>{const t=$("xText").value.trim();if(t)xImport(t)};
 matchMedia("(prefers-color-scheme: light)").addEventListener("change",applyTheme);
+/* no pinch zoom on iOS, which ignores user-scalable=no */
+for(const ev of ["gesturestart","gesturechange"])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 /* startup */
 loadLocal();applyFsrs();applyTheme();initBoard();goHome();
 const cloud=typeof Cloud==="function"&&window.SYNC?Cloud(window.SYNC):null;
