@@ -1,0 +1,44 @@
+"""Build the trainer.
+  python3 build.py            -> dist/ (installable offline app for GitHub Pages)
+  python3 build.py --artifact out.html  -> single page for the Claude artifact prototype
+"""
+import re,sys,os,json,shutil,hashlib
+root=os.path.dirname(os.path.abspath(__file__))
+V=root+'/vendor/';A=root+'/app/';W=root+'/pwa/'
+read=lambda f:open(f,encoding='utf-8').read()
+js=lambda f:read(f).replace('</script','<\\/script')
+def page(pwa):
+    css=read(V+'chessground.cburnett.css')
+    names={'pawn':'P','bishop':'B','knight':'N','rook':'R','queen':'Q','king':'K'}
+    pieces=[".%s%s{background-image:%s}"%(m.group(2)[0],names[m.group(1)],m.group(3)) for m in re.finditer(r"\.cg-wrap piece\.(\w+)\.(white|black) \{\s*background-image: (url\('[^']+'\));",css)]
+    assert len(pieces)==12
+    h=read(A+'app.html')
+    app='\n'.join(js(A+f) for f in ['sched.js','course.js','plan.js','judge.js','store.js','queue.js','board.js','lesson.js','session.js','home.js'])
+    for k,v in [('/*PIECES*/','\n'.join(pieces)),('/*CHESSJS*/',js(V+'chess.js')),('/*FSRS*/',js(V+'ts-fsrs.umd.js')),('/*COURSES*/',read(V+'courses.json')),('/*LN*/',read(V+'ln.json')),('/*ALTS*/',read(V+'alts.json')),('/*APP*/',app)]:
+        assert k in h,k;h=h.replace(k,v,1)
+    if pwa:
+        head=('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16181d">'
+              '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">'
+              '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
+              '<meta name="apple-mobile-web-app-title" content="Openings"><meta name="apple-mobile-web-app-status-bar-style" content="default">'
+              '<style>@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter.woff2) format("woff2")}</style>')
+        h=re.sub(r'<!--HEAD-->.*?<!--/HEAD-->',lambda m:head,h,flags=re.S)
+        h=h.replace('<!--PWA-->','<script>'+js(W+'register.js')+'</script>')
+    else:
+        h=h.replace('<!--HEAD-->','').replace('<!--/HEAD-->','').replace('<!--PWA-->','')
+    return h
+if '--artifact' in sys.argv:
+    dst=sys.argv[sys.argv.index('--artifact')+1]
+    os.makedirs(os.path.dirname(os.path.abspath(dst)),exist_ok=True);open(dst,'w',encoding='utf-8').write(page(False));print(dst)
+    sys.exit()
+out=root+'/dist/'
+shutil.rmtree(out,ignore_errors=True)
+shutil.copytree(W+'icons',out+'icons');shutil.copytree(W+'fonts',out+'fonts')
+shutil.copy(W+'manifest.webmanifest',out)
+open(out+'index.html','w',encoding='utf-8').write(page(True))
+open(out+'.nojekyll','w').close()
+files=['./','index.html','manifest.webmanifest']+sorted('icons/'+f for f in os.listdir(out+'icons'))+['fonts/inter.woff2']
+hsh=hashlib.sha256()
+for f in files[1:]:hsh.update(open(out+f,'rb').read())
+open(out+'sw.js','w').write(read(W+'sw.js').replace('__VERSION__',hsh.hexdigest()[:12]).replace('__FILES__',json.dumps(files)))
+print(out,'version',hsh.hexdigest()[:12])
