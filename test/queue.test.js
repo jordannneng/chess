@@ -46,3 +46,17 @@ test('new lessons alternate between courses',()=>{const c2={...course,id:'other'
   assert.equal(buildQueue(st,[course,c2],now).lesson.course.id,course.id);
   st.cfg.lastLessonCourse=course.id;assert.equal(buildQueue(st,[course,c2],now).lesson.course.id,'other');
   st.cfg.lastLessonCourse='other';assert.equal(buildQueue(st,[course,c2],now).lesson.course.id,course.id)});
+test('reviews due today are shuffled, stable within the day; learning steps come first',()=>{
+  const st=fresh();st.day={d:dayEnd(now),lessons:1};const done={};
+  for(const m of course.modules)for(const l of m.lessons){done[l.id]={t:1};for(const k of C.cardsToCreate(course,m,l,new Set(Object.keys(st.cards)))){
+    const c=grade(newCard(now-9*864e5),true,now-9*864e5).card;st.cards[k]={...c,state:2,due:now-3600e3+Object.keys(st.cards).length*1000}}}
+  st.progress[course.id]={done};
+  const q=buildQueue(st,[course],now);assert.ok(q.reviews.length>10);
+  const firsts=q.reviews.map(r=>r.first);const sorted=[...firsts].sort((a,b)=>a-b);
+  assert.notDeepEqual(firsts,sorted,'not in due-time order');
+  assert.deepEqual(buildQueue(st,[course],now+60e3).reviews.map(r=>r.lineId),q.reviews.map(r=>r.lineId),'same order a minute later');
+  const tomorrow=buildQueue(st,[course],now+864e5).reviews.map(r=>r.lineId);assert.notDeepEqual(tomorrow,q.reviews.map(r=>r.lineId),'new order the next day');
+  // a card in a 10-minute learning step jumps the queue
+  const last=q.reviews[q.reviews.length-1],k=last.line.keys[last.stops[0]];st.cards[k]={...st.cards[k],state:3,due:now-1000};
+  assert.equal(buildQueue(st,[course],now).reviews[0].lineId,last.lineId);
+});
