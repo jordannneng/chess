@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--HEAD--><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><!--/HEAD-->
 <title>Opening trainer</title>
 <meta name="claude:search" content="A chess opening trainer built around spaced repetition. You learn short lessons on an opening, then review your moves on a schedule by playing the lines out on a board. Clean light and dark themes with a scoresheet-style move list. Similar to Anki flashcards for chess openings.">
@@ -102,7 +102,7 @@ button.crow:hover .cname{color:var(--brass)}
 .lact{display:flex;gap:6px}
 dialog{max-height:90vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:20px 22px;min-width:300px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
-dialog h2{font:600 18px var(--sans);margin:0 0 14px}
+dialog h2{font:600 18px var(--sans);margin:0}dialog h2:focus{outline:none}.dhead{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}.dhead .btn{margin-right:-10px}
 dialog label{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:10px 0}
 dialog input,dialog select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit}
 dialog input{width:80px}dialog input[type=email],dialog input[type=password]{width:210px}dialog input.wide{width:130px}dialog input[type=checkbox]{width:18px;height:18px}
@@ -114,6 +114,62 @@ dialog label.col{flex-direction:column;align-items:stretch;gap:6px}dialog textar
 .mini{display:inline-flex;gap:8px;margin-right:12px;font-variant-numeric:tabular-nums}.mini .cn{color:var(--new)}.mini .cl{color:var(--bad)}.mini .cr{color:var(--ok)}
 .foot{color:var(--mut);font-size:12px;text-align:center;margin-top:36px}
 @media (max-width:860px){#v-play{grid-template-columns:1fr;justify-items:center}.panel{width:min(var(--bs,580px),calc(100vw - 32px))}.grip{display:none}}
+/* ---------- touch and phones ---------- */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,.opt,.crow{touch-action:manipulation}
+.top{height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+@media (pointer:coarse){
+  .btn{min-height:44px;padding:9px 16px}.btn.small{min-height:40px;padding:7px 14px;font-size:14px}
+  .opt{padding:12px 12px;font-size:15px}
+  input,select,textarea,dialog input,dialog select,dialog textarea{font-size:16px!important}
+  .icon{padding:12px}
+}
+/* phone portrait: board on top edge to edge, panel fills the rest and scrolls, actions stay in reach */
+@media (max-width:700px) and (orientation:portrait){
+  main{padding-top:18px}
+  .today{padding-bottom:22px}
+  body[data-view=play]{overflow:hidden}
+  body[data-view=play] .top{display:none}
+  #v-play{position:fixed;inset:0;display:flex;flex-direction:column;gap:0;padding-top:env(safe-area-inset-top);background:var(--bg)}
+  .bcol{width:100%;flex:none}
+  .bwrap{box-shadow:none}
+  .panel{flex:1;min-height:0;width:100%!important;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:0;border-radius:0;
+    padding:10px 16px 0;display:flex;flex-direction:column}
+  .phead{align-items:center;flex:none}
+  .phead .lmeta{margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pname{font-size:17px;margin:0;line-height:1.25}
+  .phead .btn.quiet{margin-right:-10px;flex:none}
+  .lsteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:8px 0 4px;flex:none}
+  .lsteps span{font-size:11px;padding:3px 0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px}
+  .lnote{order:3;min-height:0;font-size:15px;line-height:1.5}
+  .lnote p{margin:.4em 0}
+  .panel .ctl{order:4;position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+  .panel .ctl:empty{display:none}
+  .panel .ctl .btn{flex:1 1 0}
+  .start{width:100%}
+  .score{order:2;flex:1 1 0;min-height:110px;max-height:none;overflow:auto;margin:6px 0 4px;font-size:15px;line-height:1.75}
+  .lineName{font-size:16px}
+  dialog{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;min-width:0;
+    padding:calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+  dialog input[type=email],dialog input[type=password]{width:min(210px,55vw)}
+  .lesson{grid-template-columns:16px minmax(0,1fr) auto;row-gap:2px}
+  .lesson .lact{grid-column:2/4}
+  .chead h1{font-size:24px}
+}
+/* phone landscape: board fills the height on the left, panel on the right */
+@media (max-height:500px) and (orientation:landscape){
+  body[data-view=play]{overflow:hidden}
+  body[data-view=play] .top{display:none}
+  #v-play{position:fixed;inset:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0;align-items:stretch;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg)}
+  .bcol{width:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .panel{width:auto!important;overflow:auto;border:0;border-radius:0;padding:12px 16px}
+  .pname{font-size:17px}
+  .score{max-height:none}
+}
+/* light theme under a see-through status bar: keep the clock readable */
+@media (display-mode:standalone){[data-theme=light] body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#16181d;z-index:100}}
 </style>
 </head>
 <body>
@@ -131,7 +187,7 @@ dialog label.col{flex-direction:column;align-items:stretch;gap:6px}dialog textar
 <section id="v-course" hidden></section>
 </main>
 <dialog id="settings"><form method="dialog">
-<h2>Settings</h2>
+<div class="dhead"><h2 tabindex="-1" autofocus>Settings</h2><button class="btn quiet">Done</button></div>
 <label>New lessons per day <input id="sNew" type="number" min="0" max="10"></label>
 <label>Theme <select id="sTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Match system</option></select></label>
 <label>Board size <button type="button" class="btn small" id="sSize">Reset</button></label>

@@ -46,13 +46,14 @@ function initBoard(){
     if(!drag)return;
     if(!drag.el){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
       const src=bw.querySelector(`[data-s="${drag.from}"] .pc`);if(!src)return;
-      const g=document.createElement("div");g.className=src.className.replace("pc","ghost");const w=src.getBoundingClientRect().width;g.style.width=g.style.height=w+"px";
+      const g=document.createElement("div");g.className=src.className.replace("pc","ghost");const w=src.getBoundingClientRect().width,touch=e.pointerType==="touch";
+      g.style.width=g.style.height=(touch?w*1.7:w)+"px";drag.lift=touch?w*.75:0;  /* on touch: bigger and above the finger so you can see it */
       document.body.appendChild(g);drag.el=g;src.style.opacity=".25"}
-    drag.el.style.left=e.clientX+"px";drag.el.style.top=e.clientY+"px";
+    drag.el.style.left=e.clientX+"px";drag.el.style.top=(e.clientY-drag.lift)+"px";
   });
   bw.addEventListener("pointerup",e=>{
     if(!drag)return;const d=drag;drag=null;if(!d.el)return;d.el.remove();
-    const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(".sq");
+    const t=document.elementFromPoint(e.clientX,e.clientY-(d.lift||0)),el=t&&t.closest(".sq");
     if(el&&el.dataset.s!==d.from&&dests.includes(el.dataset.s)){select(null);tryMove(d.from,el.dataset.s)}else renderBoard();
   });
   bw.addEventListener("pointercancel",()=>{if(drag&&drag.el)drag.el.remove();drag=null;renderBoard()});
