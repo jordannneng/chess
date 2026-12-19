@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--HEAD--><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><!--/HEAD-->
+<title>Opening trainer</title>
+<meta name="claude:search" content="A chess opening trainer built around spaced repetition. You learn short lessons on an opening, then review your moves on a schedule by playing the lines out on a board. Clean light and dark themes with a scoresheet-style move list. Similar to Anki flashcards for chess openings.">
+<style>
+:root{--sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:var(--sans)}
+[data-theme=dark]{color-scheme:dark;--bg:#16181d;--panel:#1e2128;--line:#2c3039;--text:#e9ebef;--mut:#959cab;--brass:#5b8cff;--brass-ink:#fff;--ok:#3fbf7f;--bad:#f2675c;--lt:#dee3e8;--dk:#8ca2b4;--hl:rgba(91,140,255,.38);--new:#5b8cff}
+[data-theme=light]{color-scheme:light;--bg:#f5f6f8;--panel:#ffffff;--line:#e2e5ea;--text:#171a20;--mut:#626a78;--brass:#2f66e0;--brass-ink:#fff;--ok:#1f9a5c;--bad:#d64538;--lt:#e3e8ed;--dk:#8fa5b8;--hl:rgba(47,102,224,.32);--new:#2f66e0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--sans)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 14px;border-bottom:1px solid var(--line)}
+.icon{background:none;border:0;padding:8px;border-radius:6px;cursor:pointer;color:var(--mut);display:grid;place-items:center}
+.icon:hover{color:var(--text);background:var(--panel)}
+main{padding:28px 16px 40px}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 14px;cursor:pointer}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--brass);border-color:var(--brass);color:var(--brass-ink);font-weight:600}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.pri:disabled{opacity:.35;cursor:default;filter:none}
+.btn.quiet{background:none;border-color:transparent;color:var(--mut)}.btn.quiet:hover{color:var(--text);border-color:var(--line)}
+.btn.small{padding:3px 10px;font-size:13px}
+.lmeta{color:var(--mut);font-size:13px;margin:.3em 0}
+/* home */
+#v-home{max-width:640px;margin:0 auto}
+.today{padding:8px 0 30px;border-bottom:1px solid var(--line)}
+.today .big{font:650 clamp(40px,8vw,60px)/1.05 var(--sans);margin:0 0 10px;letter-spacing:-.025em}
+.today .sub{margin:0 0 22px;color:var(--mut);font-size:17px;max-width:46ch}
+.start{font-size:17px;padding:11px 34px}
+.courses{list-style:none;margin:18px 0 0;padding:0}
+.week{padding:22px 0 6px;border-bottom:1px solid var(--line)}.week:empty{display:none}.week h2{font:600 14px var(--sans);color:var(--mut);margin:0 0 10px}
+.fc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.fc li{display:grid;grid-template-rows:auto 72px auto;justify-items:center;gap:4px}
+.fn{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.fb{width:100%;max-width:44px;display:flex;align-items:flex-end;background:var(--panel);border-radius:4px;overflow:hidden}
+.fb i{display:block;width:100%;background:var(--brass);border-radius:4px 4px 0 0}.fc li:first-child .fb i{background:var(--ok)}.fd{font-size:12px;color:var(--mut)}
+.crow{display:grid;grid-template-columns:18px 1fr auto;grid-template-rows:auto auto;gap:4px 12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:16px 4px;cursor:pointer}
+button.crow:hover .cname{color:var(--brass)}
+.crow .side{width:14px;height:14px;border-radius:3px;border:1px solid var(--mut);grid-row:1}
+.side.w{background:#f4f5f7}.side.b{background:#2a2e36}
+.cname{font:600 18px/1.3 var(--sans)}
+.cmeta{color:var(--mut);font-size:13px;justify-self:end}
+.bar{grid-column:2/4;height:3px;background:var(--line);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brass)}
+.crow.soon{cursor:default;opacity:.55}
+/* play */
+#v-play{display:grid;grid-template-columns:auto minmax(280px,380px);gap:28px;justify-content:center;align-items:start}
+.bcol{width:min(var(--bs,580px),calc(100vw - 32px))}
+.bwrap{position:relative;width:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 1px var(--line)}
+.board{position:absolute;inset:0;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
+.arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.sq{position:relative}.sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
+.sq.last::after{content:"";position:absolute;inset:0;background:var(--hl)}
+.sq.sel::after{content:"";position:absolute;inset:0;background:rgba(40,70,120,.45)}
+.sq.bad::after{content:"";position:absolute;inset:0;background:rgba(200,70,60,.55)}
+.sq .dot{position:absolute;inset:0;background:radial-gradient(rgba(20,30,50,.45) 18%,transparent 19%);z-index:4}
+.sq .ring{position:absolute;inset:0;background:radial-gradient(transparent 78%,rgba(20,30,50,.35) 79%);z-index:4}
+.co{position:absolute;font-size:11px;font-weight:600;z-index:1;line-height:1}.co.r{left:3px;top:3px}.co.f{right:3px;bottom:3px}
+.sq.l .co{color:var(--dk)}.sq.d .co{color:var(--lt)}
+.pc{position:absolute;inset:0;background-size:100%;z-index:3;cursor:pointer}
+.ghost{position:fixed;pointer-events:none;z-index:50;background-size:100%;transform:translate(-50%,-50%)}
+.grip{position:absolute;right:-14px;bottom:-14px;width:28px;height:28px;cursor:nwse-resize;z-index:8;touch-action:none;display:grid;place-items:center;color:var(--mut)}
+/*PIECES*/
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pname{font:600 20px/1.3 var(--sans);margin:0 0 6px}
+.lnote{font-size:15px;line-height:1.6;min-height:3.2em}
+.lnote p{margin:.5em 0}.lnote .lmeta{font-family:var(--sans)}
+.lnote .why{color:var(--text);border-left:2px solid var(--line);padding-left:10px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.lsteps{display:flex;gap:4px;margin:6px 0 10px;flex-wrap:wrap}
+.lsteps span{font-size:12px;color:var(--mut);padding:2px 8px;border-radius:10px;border:1px solid var(--line)}
+.lsteps .on{color:var(--brass-ink);background:var(--brass);border-color:var(--brass)}.lsteps .dn{color:var(--text)}
+.facts{font-family:var(--sans);font-size:13px;color:var(--mut);padding-left:18px;margin:.6em 0}
+.opts{display:grid;gap:6px}.opt{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;font-family:var(--sans);font-size:14px}.opt:hover{border-color:var(--brass)}
+.branch{color:var(--brass)}
+/* scoresheet: the move list reads like a tournament scoresheet */
+.score{list-style:none;margin:12px 0 6px;padding:0;max-height:46vh;overflow:auto;font:500 15px/2 var(--sans);font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+.score li{display:grid;grid-template-columns:2em 1fr 1fr;border-bottom:1px solid var(--line)}
+.score .n{color:var(--mut);font-family:var(--sans);font-size:12px;align-self:center}
+.score span.stop{color:var(--brass)}.score span.cur{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--brass)}
+.score span.ok{color:var(--ok)}.score span.miss{color:var(--bad)}
+.lineName{font-size:18px;font-weight:600;margin-bottom:0}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+/* course page */
+#v-course{max-width:760px;margin:0 auto}
+.chead{display:flex;align-items:center;gap:12px;margin-bottom:8px}.chead h1{font:650 30px/1.2 var(--sans);letter-spacing:-.02em;margin:0}
+.mods{list-style:none;padding:0;margin:0}
+.mod{padding:18px 0;border-bottom:1px solid var(--line)}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.mhead h2{font:600 18px/1.3 var(--sans);margin:0}
+.lessons{list-style:none;padding:0;margin:10px 0 0}
+.lesson{display:grid;grid-template-columns:16px 1fr auto auto;gap:12px;align-items:center;padding:7px 0}
+.tick{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--mut)}.done .tick{background:var(--ok);border-color:var(--ok)}
+.heat{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.meter{width:72px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:color-mix(in oklab,var(--bad),var(--ok) calc(var(--r)*100%))}
+.lact{display:flex;gap:6px}
+dialog{max-height:90vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:20px 22px;min-width:300px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font:600 18px var(--sans);margin:0 0 14px}
+dialog label{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:10px 0}
+dialog input,dialog select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit}
+dialog input{width:80px}dialog input.wide{width:130px}dialog input[type=checkbox]{width:18px;height:18px}
+dialog h3{font:600 14px var(--sans);margin:20px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+dialog label.col{flex-direction:column;align-items:stretch;gap:6px}dialog textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:6px 8px;font:13px/1.4 var(--sans);resize:vertical}
+.err{color:var(--bad);min-height:1em}
+.counts{display:flex;gap:18px;margin:0 0 18px;font-size:15px;color:var(--mut)}.counts b{font-size:20px;font-weight:650;margin-right:5px;font-variant-numeric:tabular-nums}
+.cn b{color:var(--new)}.cl b{color:var(--bad)}.cr b{color:var(--ok)}.cn{color:var(--mut)}
+.mini{display:inline-flex;gap:8px;margin-right:12px;font-variant-numeric:tabular-nums}.mini .cn{color:var(--new)}.mini .cl{color:var(--bad)}.mini .cr{color:var(--ok)}
+.foot{color:var(--mut);font-size:12px;text-align:center;margin-top:36px}
+@media (max-width:860px){#v-play{grid-template-columns:1fr;justify-items:center}.panel{width:min(var(--bs,580px),calc(100vw - 32px))}.grip{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+<button class="icon" id="home" aria-label="Home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+<button class="btn small pri" id="upd" hidden>Update ready, tap to reload</button>
+<button class="icon" id="gear" aria-label="Settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+<main>
+<section id="v-home"><div class="today" id="today"></div><section class="week" id="week" aria-label="Moves due over the next 7 days"></section><ul class="courses" id="courses"></ul><p class="foot" id="foot"></p></section>
+<section id="v-play" hidden>
+<div class="bcol" id="bcol"><div class="bwrap" id="bwrap"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 8 8"></svg><div class="grip" id="grip" aria-label="Resize board" title="Drag to resize"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6"><path d="M13 3L3 13M13 8L8 13"/></svg></div></div></div>
+<aside class="panel" id="panel"></aside>
+</section>
+<section id="v-course" hidden></section>
+</main>
+<dialog id="settings"><form method="dialog">
+<h2>Settings</h2>
+<label>New lessons per day <input id="sNew" type="number" min="0" max="10"></label>
+<label>Theme <select id="sTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Match system</option></select></label>
+<label>Board size <button type="button" class="btn small" id="sSize">Reset</button></label>
+<h3>Scheduling (FSRS)</h3>
+<label>Desired retention <input id="fRet" type="number" min="0.7" max="0.99" step="0.01"></label>
+<label>Learning steps <input id="fLearn" type="text" class="wide" spellcheck="false"></label>
+<label>Relearning steps <input id="fRelearn" type="text" class="wide" spellcheck="false"></label>
+<label>Maximum interval (days) <input id="fMax" type="number" min="1" max="36500"></label>
+<label>Fuzz intervals <input id="fFuzz" type="checkbox"></label>
+<label class="col">FSRS parameters <textarea id="fW" rows="3" spellcheck="false" placeholder="Blank uses the defaults. Paste the parameters Anki's optimizer gives you."></textarea></label>
+<p class="lmeta err" id="fErr" aria-live="polite"></p>
+<div class="ctl"><button type="button" class="btn small" id="fReset">Reset scheduling to defaults</button></div>
+<h3>Move progress between devices</h3>
+<p class="lmeta">Export saves everything you've studied to a file. Import merges a file into this device, keeping whichever copy of each move is newer.</p>
+<div class="ctl"><button type="button" class="btn small" id="xOut">Export progress</button><button type="button" class="btn small" id="xIn">Import file</button><input type="file" id="xFile" accept=".json,application/json" hidden></div>
+<label class="col">Or paste a progress file here <textarea id="xText" rows="3" spellcheck="false" placeholder="Export also puts the text here, so you can copy it if the download is blocked."></textarea></label>
+<div class="ctl"><button type="button" class="btn small" id="xCopy">Copy</button><button type="button" class="btn small" id="xPaste">Import pasted text</button></div>
+<p class="lmeta" id="xMsg" aria-live="polite"></p>
+<div class="ctl"><button class="btn pri">Done</button></div>
+</form></dialog>
+<script>/*CHESSJS*/</script>
+<script>/*FSRS*/</script>
+<script>
+const COURSES=/*COURSES*/;
+const LN=/*LN*/;
+const ALTS=/*ALTS*/;
+</script>
+<script>/*APP*/</script>
+<!--PWA-->
+</body>
+</html>

@@ -1,0 +1,96 @@
+/* Session: reviews first, then the next lesson, then a final pass over today's misses. */
+let sess=null,rv=null;
+const AUTO_MS=300,FAST_MS=90;
+function startSession(scope){
+  sess={scope:scope||null,reviewed:0,missed:0,lessons:0,missedKeys:new Set(),scoped:null,asked:new Set()};
+  if(scope){sess.scoped=buildQueue(ST,COURSES,Date.now(),scope).reviews}
+  showView("play");nextStep();
+}
+function nextStep(){
+  const now=Date.now();
+  if(sess.scope){const r=sess.scoped.shift();if(r)return playReview(r);return endSession()}
+  let q=buildQueue(ST,COURSES,now);
+  if(q.reviews.length)return playReview(q.reviews[0]);
+  if(q.lesson&&!sess.lessonOpen){const L=q.lesson;sess.lessonOpen=true;return startLesson(L.course.id,L.mi,L.li,ok=>{sess.lessonOpen=false;if(!ok){sess.stopLessons=true;return endSession()}sess.lessons++;nextStep()})}
+  q=buildQueue(ST,COURSES,now,null,15*60e3);
+  if(q.reviews.length)return playReview(q.reviews[0]);
+  endSession();
+}
+function lessonTitleOf(r){for(const m of r.course.modules)for(const l of m.lessons)if(l.id===r.line.lesson)return {m:m.title,l:l.title};return {m:r.course.name,l:""}}
+function playReview(r){
+  rv={r,ply:0,stops:new Set(r.stops),fast:false,missAt:-1,waiting:false,timer:null};
+  boardSide=r.course.side;boardCtl={canMove:()=>rv&&rv.waiting,play:rvPlay};
+  setPos([],0);
+  $("panel").onclick=rvClick;
+  $("panel").innerHTML=`<div class="phead"><div><div class="lmeta">${esc(r.course.name)}</div><h2 class="pname">Review</h2></div><button class="btn quiet" data-r="stop">Stop</button></div>
+<ol class="score" id="score"></ol><div class="lnote" id="rNote" aria-live="polite"></div><div class="ctl" id="rCtl"></div>`;
+  renderScore();renderBoard();rvAuto();
+}
+function renderScore(){
+  const mv=rv.r.mv,out=[];
+  for(let i=0;i<mv.length;i+=2){
+    const cell=j=>{if(j>=mv.length)return "<span></span>";const st=!!rv.r.line.keys[j],shown=j<rv.ply;const cls=[j===rv.ply?"cur":"",st?"stop":"",rv.res&&rv.res[j]?rv.res[j]:""].join(" ");
+      return `<span class="${cls}">${shown?esc(mv[j]):st?"?":"&middot;"}</span>`};
+    out.push(`<li><span class="n">${i/2+1}</span>${cell(i)}${cell(i+1)}</li>`);
+  }
+  $("score").innerHTML=out.join("");
+}
+function rvAuto(){
+  clearTimeout(rv.timer);const r=rv.r;
+  if(rv.ply>=r.mv.length)return rvEnd();
+  if(r.line.keys[rv.ply]){rv.waiting=true;rv.fast=false;
+    if(rv.missAt!==rv.ply)note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`);renderScore();return}
+  const me=rv;rv.timer=setTimeout(()=>{if(rv!==me)return;lastMv=game.move(r.mv[rv.ply]);rv.ply++;arrows=[];renderBoard();renderScore();rvAuto()},rv.fast?FAST_MS:AUTO_MS);
+}
+function note(h){$("rNote").innerHTML=h}
+function gradeKey(key,ok){
+  const now=Date.now(),c=ST.cards[key];if(!c)return;
+  const g=grade(c,ok,now).card;ST.cards[key]={...g,t:now};putCard(key);logReview(key,ok,now);saveLocal();
+}
+function rvPlay(san){
+  if(!rv||!rv.waiting)return;const r=rv.r,ply=rv.ply,key=r.line.keys[ply];
+  if(rv.missAt===ply){if(san!==r.mv[ply]){shakeEl("rNote");renderBoard();return}
+    rv.missAt=-1;lastMv=game.move(san);rv.ply++;rv.waiting=false;arrows=[];renderBoard();rvAuto();return}
+  const j=judgeMove(r.mv,ply,san,ALTS),due=rv.stops.has(ply),g=gradeFor(due,j.kind);
+  rv.res=rv.res||{};
+  if(j.kind==="alt"){note(`<p>${esc(san)} is playable, but your line plays something else. Try again.</p>`);shakeEl("rNote");renderBoard();return}
+  if(g!==null){gradeKey(key,g);if(due||!g)sess.reviewed++}
+  if(j.kind==="miss"){
+    sess.missed++;sess.missedKeys.add(key);rv.res[ply]="miss";rv.missAt=ply;
+    const want=r.mv[ply];const a=arrowOfSan(game,want,ARROW.g);arrows=a?[a]:[];
+    const why=whyAt(LN,r.mv,ply);
+    note(`<p class="bad">Not ${esc(san)}. The move is <b>${esc(mvNum(ply,want))}</b>.</p>${why?`<p class="why">${esc(why)}</p>`:""}<p class="lmeta">Play it to carry on.</p>`);
+    shakeEl("rNote");renderBoard();renderScore();return;
+  }
+  rv.res[ply]="ok";rv.waiting=false;
+  if(j.kind==="transpose"){setPos(r.mv,j.toPly);rv.ply=j.toPly;note(`<p class="ok">${esc(san)} transposes into your line.</p>`)}
+  else{lastMv=game.move(san);rv.ply++;note("")}
+  arrows=[];renderBoard();renderScore();rvAuto();
+}
+function rvEnd(){
+  const r=rv.r;ST.lastPlayed[r.lineId]=Date.now();saveLocal();putMeta();rv.waiting=false;
+  const t=lessonTitleOf(r);
+  $("rCtl").innerHTML=`<button class="btn pri" data-r="next">Continue</button>`;
+  note(`<p class="lineName">${esc(t.l)}</p><p class="lmeta">${esc(t.m)}</p><p class="lmeta mono">${esc(fmtLine(r.mv,0))}</p>`);
+  renderScore();$("rCtl").querySelector("button").focus();
+}
+function rvClick(e){
+  const b=e.target.closest("button");if(!b)return;const a=b.dataset.r;
+  if(a==="fast"&&rv){rv.fast=true;if(!rv.waiting){clearTimeout(rv.timer);rvAuto()}}
+  if(a==="next"){rv=null;nextStep()}
+  if(a==="stop"){if(rv)clearTimeout(rv.timer);rv=null;endSession()}
+}
+function fmtWhen(t){if(!t)return "nothing scheduled";const d=t-Date.now();if(d<36e5)return `in ${Math.max(1,Math.round(d/6e4))} min`;
+  const dt=new Date(t),days=Math.round((dayEnd(t)-dayEnd(Date.now()))/864e5);if(days<=0)return "later today";if(days===1)return "tomorrow";return `in ${days} days`}
+function endSession(){
+  if(!sess)return goHome();
+  const s=sess;sess=null;rv=null;boardCtl={canMove:()=>false,play:()=>{}};arrows=[];
+  $("panel").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.r==="home")goHome()};
+  const nd=nextDue(ST,Date.now());
+  $("panel").innerHTML=`<div class="phead"><div><h2 class="pname">Session done</h2></div></div>
+<div class="lnote"><p>${s.reviewed?`${s.reviewed} move${s.reviewed>1?"s":""} reviewed${s.missed?`, ${s.missed} missed`:", none missed"}.`:"No reviews this time."}${s.lessons?` ${s.lessons} lesson${s.lessons>1?"s":""} learned.`:""}</p><p class="lmeta">Next review ${fmtWhen(nd)}.</p></div>
+<div class="ctl"><button class="btn pri" data-r="home">Home</button></div>`;
+  renderBoard();
+}
+document.addEventListener("keydown",e=>{if(!rv||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key===" "&&!rv.waiting&&rv.ply<rv.r.mv.length){e.preventDefault();rv.fast=true;clearTimeout(rv.timer);rvAuto()}});
