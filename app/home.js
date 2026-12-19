@@ -69,8 +69,9 @@ $("sSize").onclick=()=>resetBoardSize();
 function xDone(n){$("xMsg").textContent=`Imported: ${n.cards} move${n.cards===1?"":"s"} updated, ${n.log} review${n.log===1?"":"s"} added.`;applyFsrs();applyTheme();renderHome()}
 function xImport(text){try{xDone(importText(text))}catch(e){$("xMsg").textContent=e instanceof SyntaxError?"That file isn't valid JSON.":e.message}}
 $("xOut").onclick=()=>{const text=JSON.stringify(exportState(ST,Date.now()));$("xText").value=text;
-  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=`opening-trainer-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){}
-  $("xMsg").textContent=`Exported ${Object.keys(ST.cards).length} moves and ${ST.log.length} reviews.`};
+  const name=`opening-trainer-${new Date().toISOString().slice(0,10)}.json`,said=`Exported ${Object.keys(ST.cards).length} moves and ${ST.log.length} reviews.`;$("xMsg").textContent=said;
+  if(window.claude&&window.claude.use){window.claude.use("downloads").then(d=>d?d.save({filename:name,data:text}):Promise.reject()).catch(()=>{$("xMsg").textContent=said+" Copy the text below if no file was saved."});return}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){}};
 $("xIn").onclick=()=>$("xFile").click();
 $("xFile").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(xImport);e.target.value=""};
 $("xCopy").onclick=()=>{const t=$("xText");t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>$("xMsg").textContent="Copied.",()=>{try{document.execCommand("copy");$("xMsg").textContent="Copied."}catch(e){}})};
