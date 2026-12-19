@@ -79,4 +79,32 @@ $("xPaste").onclick=()=>{const t=$("xText").value.trim();if(t)xImport(t)};
 matchMedia("(prefers-color-scheme: light)").addEventListener("change",applyTheme);
 /* startup */
 loadLocal();applyFsrs();applyTheme();initBoard();goHome();
-connect().then(ok=>{$("foot").textContent=ok?"Synced to your Claude account.":"Saved on this device.";applyFsrs();applyTheme();if(document.body.dataset.view==="home")renderHome()});
+const cloud=typeof Cloud==="function"&&window.SYNC?Cloud(window.SYNC):null;
+function footText(ok){if(ok)return "Synced to your Claude account.";if(!cloud)return "Saved on this device.";const s=cloud.status();
+  return !s.signedIn?"Saved on this device. Sign in under Settings to sync.":s.pending||s.error?"Changes waiting to sync.":`Synced${s.last?" at "+new Date(s.last).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):""}.`}
+if(cloud)setupCloud();
+function setupCloud(){
+  $("syncBox").hidden=false;let timer=null;
+  const run=()=>{clearTimeout(timer);timer=null;if(!navigator.onLine)return;cloud.sync(ST).then(r=>{saveLocal();if(r&&r.got.rows){applyFsrs();applyTheme();if(document.body.dataset.view==="home")renderHome()}}).catch(()=>{saveLocal()})};
+  const soon=()=>{if(!timer)timer=setTimeout(run,4000)};
+  onChange((kind,id)=>{cloud.mark(kind,id);soon()});
+  addEventListener("online",run);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")run()});
+  setInterval(()=>{if(document.visibilityState==="visible")run()},5*60000);
+  function paint(s){$("syncOut").hidden=s.signedIn;$("syncIn").hidden=!s.signedIn;
+    $("cWho").textContent=s.signedIn?`Signed in as ${s.email}. ${s.busy?"Syncing…":s.last?"Last synced "+new Date(s.last).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+".":""}`:"";
+    if(s.error)$("cMsg").textContent=/fetch|network|load failed/i.test(s.error)?"Offline. Changes will sync when you're back online.":s.error;else if(s.signedIn)$("cMsg").textContent="";
+    if(document.body.dataset.view==="home")$("foot").textContent=footText(false)}
+  cloud.onStatus(paint);paint(cloud.status());
+  $("cCodeRow").hidden=!cloud.pendingEmail;if(cloud.pendingEmail)$("cEmail").value=cloud.pendingEmail;
+  const send=()=>{const e=$("cEmail").value.trim();if(!/^\S+@\S+\.\S+$/.test(e)){$("cMsg").textContent="Enter your email address.";return}
+    $("cSend").disabled=true;$("cMsg").textContent="Sending…";
+    cloud.sendCode(e).then(()=>{$("cCodeRow").hidden=false;$("cMsg").textContent=`Code sent to ${e}. It can take a minute.`;$("cCode").focus()},err=>{$("cMsg").textContent=err.message}).finally(()=>{$("cSend").disabled=false})};
+  const verify=()=>{const c=$("cCode").value.replace(/\s/g,"");if(!c)return;$("cVerify").disabled=true;$("cMsg").textContent="Signing in…";
+    cloud.verify(c,ST).then(()=>{saveLocal();$("cCode").value="";$("cMsg").textContent="Signed in and synced.";applyFsrs();applyTheme();renderHome()},err=>{$("cMsg").textContent=/fetch/i.test(err.message)?"You're offline.":err.message}).finally(()=>{$("cVerify").disabled=false})};
+  $("cSend").onclick=send;$("cVerify").onclick=verify;
+  $("cEmail").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send()}});
+  $("cCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();verify()}});
+  $("cNow").onclick=run;$("cOut").onclick=()=>cloud.signOut().then(()=>{$("cMsg").textContent="Signed out. Your progress stays on this device.";$("cCodeRow").hidden=true});
+  run();
+}
+connect().then(ok=>{$("foot").textContent=footText(ok);applyFsrs();applyTheme();if(document.body.dataset.view==="home")renderHome()});
