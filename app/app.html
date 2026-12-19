@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!--HEAD--><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><!--/HEAD-->
 <title>Opening trainer</title>
 <meta name="claude:search" content="A chess opening trainer built around spaced repetition. You learn short lessons on an opening, then review your moves on a schedule by playing the lines out on a board. Clean light and dark themes with a scoresheet-style move list. Similar to Anki flashcards for chess openings.">
@@ -116,6 +116,7 @@ dialog label.col{flex-direction:column;align-items:stretch;gap:6px}dialog textar
 @media (max-width:860px){#v-play{grid-template-columns:1fr;justify-items:center}.panel{width:min(var(--bs,580px),calc(100vw - 32px))}.grip{display:none}}
 /* ---------- touch and phones ---------- */
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html,body{touch-action:manipulation} /* no double-tap zoom; the board keeps touch-action:none */
 button,.opt,.crow{touch-action:manipulation}
 .top{height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
 main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
@@ -145,7 +146,7 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
   .lnote{order:3;min-height:0;font-size:15px;line-height:1.5}
   .lnote p{margin:.4em 0}
   .panel .ctl{order:4;position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
-  .panel .ctl:empty{display:none}
+  .panel .ctl:empty{display:block;position:static;border:0;padding:0;height:calc(18px + env(safe-area-inset-bottom));flex:none} /* keeps the last text clear of the rounded corners */
   .panel .ctl .btn{flex:1 1 0}
   .start{width:100%}
   .score{order:2;flex:1 1 0;min-height:110px;max-height:none;overflow:auto;margin:6px 0 4px;font-size:15px;line-height:1.75}
