@@ -30,7 +30,11 @@ function buildQueue(st,courses,now,scope,ahead){
       if(cand&&(!lesson||course.id!==st.cfg.lastLessonCourse))lesson=cand;
     }
   }
-  reviews.sort((a,b)=>a.first-b.first);
+  /* lines with a short learning step (1m/10m) come first, in time order; everything else due today is shuffled,
+     the same way all day so the order doesn't jump around between reviews */
+  const day=S.dayEnd(now);
+  for(const r of reviews){r.learn=r.stops.some(i=>{const c=st.cards[r.line.keys[i]];return c&&(c.state===1||c.state===3)});r.rank=parseInt(C.hashStr(r.course.id+'|'+r.lineId+'|'+day),36)}
+  reviews.sort((a,b)=>a.learn!==b.learn?(a.learn?-1:1):a.learn?a.first-b.first:a.rank-b.rank);
   return {reviews,lesson,counts:{due}};
 }
 function nextDue(st,now){let best=Infinity;for(const k in st.cards){const c=st.cards[k];const t=c.state===0?(c.avail??c.due):c.due;if(t>now&&t<best)best=t}return best===Infinity?null:best}
