@@ -17,6 +17,7 @@ python3 build.py --artifact out.html   # one-page build for the Claude artifact 
 node --test test/*.test.js             # unit tests
 node test/offline.cjs                  # offline + update check (needs Playwright, run after build)
 node test/sync_ui.cjs                  # two devices signing in and syncing against a stand-in server
+node test/premove.cjs                  # premoves in a review: set, played after the reply, cancelled, dropped
 node test/e2e.cjs dist/index.html out/ # full walkthrough with screenshots
 ```
 
