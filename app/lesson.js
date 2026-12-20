@@ -26,7 +26,7 @@ function startLesson(cid,mi,li,onDone,only){
   const rootLen=Math.min(root.length,Math.max(...starts.concat([0])));
   ls={c,m,mi,li,l,lns,seq,starts,root:root.slice(0,starts.length?Math.min(...starts):root.length),step:"idea",k:0,pred:[],pi:0,wi:0,wn:0,pl:0,ply:0,score:{ok:0,half:0,miss:0},missed:new Set(),weakMode:false};
   ls.crit=critOf(ls);ls.preds=predsOf(ls);
-  boardSide=c.side;showView("play");$("panel").innerHTML=LPANEL;boardCtl={canMove:lCanMove,play:lPlay};ls.onDone=onDone;$("panel").onclick=lClick;lIdea();
+  boardSide=c.side;showView("play");$("panel").innerHTML=LPANEL;boardCtl={canMove:lCanMove,canPremove:lCanPremove,play:lPlay};ls.onDone=onDone;$("panel").onclick=lClick;lIdea();
 }
 function lHead(){
   const s=ls.step;
@@ -166,7 +166,7 @@ function lAuto(){
   if(ls.ply>=mv.length){
     const last=ls.pl+1>=ls.lns.length;
     lRender(`<p class="ok">${ls.pmiss?ls.pmiss+" slip"+(ls.pmiss>1?"s":"")+".":"Clean."}</p><p class="lmeta">${esc(fmtLine(mv,0))}</p>`,`<button class="btn pri" data-l="pline">${last?"Finish lesson":"Next line"}</button>`);return}
-  const mine=(ls.ply%2===0)===(ls.c.side==="w");if(mine)return;
+  const mine=(ls.ply%2===0)===(ls.c.side==="w");if(mine){firePremove();return}
   setTimeout(()=>{if(ls!==run||ls.step!=="play")return;const r=game.move(mv[ls.ply]);lastMv=r;ls.ply++;renderBoard();lAuto()},ls.ply<ls.starts[ls.pl]?260:500);
 }
 function lPlayMove(san){
@@ -194,6 +194,7 @@ function lFinish(){
   $("lCtl").innerHTML=`<button class="btn pri" data-l="ldone">Continue</button>`;
   renderBoard();
 }
+function lCanPremove(){return !!ls&&ls.step==="play"&&ls.ply<ls.lns[ls.pl].length&&(ls.ply%2===0)!==(ls.c.side==="w")}
 function lCanMove(s){
   if(!ls)return false;const p=game.get(s);if(!p||p.color!==game.turn())return false;
   if(ls.step==="predict")return ls.pphase==="move";

@@ -19,7 +19,7 @@ function nextStep(){
 function lessonTitleOf(r){for(const m of r.course.modules)for(const l of m.lessons)if(l.id===r.line.lesson)return {m:m.title,l:l.title};return {m:r.course.name,l:""}}
 function playReview(r){
   rv={r,ply:0,stops:new Set(r.stops),fast:false,missAt:-1,waiting:false,timer:null};
-  boardSide=r.course.side;boardCtl={canMove:()=>rv&&rv.waiting,play:rvPlay};
+  boardSide=r.course.side;boardCtl={canMove:()=>rv&&rv.waiting,canPremove:()=>!!rv&&!rv.waiting&&rv.ply<rv.r.mv.length,play:rvPlay};
   setPos([],0);
   $("panel").onclick=rvClick;
   $("panel").innerHTML=`<div class="phead"><div><div class="lmeta">${esc(r.course.name)}</div><h2 class="pname">Review</h2></div><button class="btn quiet" data-r="stop">Stop</button></div>
@@ -40,7 +40,7 @@ function rvAuto(){
   clearTimeout(rv.timer);const r=rv.r;
   if(rv.ply>=r.mv.length)return rvEnd();
   if(r.line.keys[rv.ply]){rv.waiting=true;rv.fast=false;
-    if(rv.missAt!==rv.ply)note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`);renderScore();return}
+    if(rv.missAt!==rv.ply)note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`);renderScore();firePremove();return}
   const me=rv;rv.timer=setTimeout(()=>{if(rv!==me)return;lastMv=game.move(r.mv[rv.ply]);rv.ply++;arrows=[];renderBoard();renderScore();rvAuto()},rv.fast?FAST_MS:AUTO_MS);
 }
 function note(h){$("rNote").innerHTML=h}
