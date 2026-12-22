@@ -14,7 +14,7 @@ function rowsFor(st,out){
   for(const k of all?Object.keys(st.cards):out.cards){const c=st.cards[k];if(c)rows.push({id:rowId.card(k),kind:'card',t:c.t||0,body:{k,c}})}
   for(const k of all?Object.keys(st.progress):out.courses){const p=st.progress[k];if(p)rows.push({id:rowId.course(k),kind:'course',t:p.t||0,body:{id:k,p}})}
   if(all||out.meta)rows.push({id:'meta',kind:'meta',t:st.t||0,body:{cfg:st.cfg,lastPlayed:st.lastPlayed,day:st.day}});
-  for(const x of st.log)if(all||!x.s)rows.push({id:rowId.log(x),kind:'log',t:x.t,body:{k:x.k,t:x.t,ok:x.ok,d:x.d}});
+  for(const x of st.log)if(all||!x.s)rows.push({id:rowId.log(x),kind:'log',t:x.t,body:{k:x.k,t:x.t,ok:x.ok,...(x.g&&{g:x.g}),d:x.d}});
   return rows;
 }
 function stateFromRows(rows){

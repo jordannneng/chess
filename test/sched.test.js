@@ -24,3 +24,19 @@ test('lower retention gives longer intervals',()=>{const run=r=>{configure({rete
   const lo=(()=>{configure({retention:.8});let t=at(12,0),c=newCard(t);for(let i=0;i<4;i++){c=grade(c,true,t).card;t=c.due}return c.sd})();assert.ok(lo>hi,lo+' '+hi)});
 test('max interval and bad weights',()=>{configure({maxIvl:30});let t=at(12,0),c=newCard(t);for(let i=0;i<20;i++){c=grade(c,true,t).card;assert.ok(c.due-t<=31*DAY);t=c.due}
   assert.throws(()=>configure({weights:'1,2,3'}))});
+const {retentionFor}=require('../app/sched.js');
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' vs '+b);
+const mature=()=>{let t=at(12,0),c=newCard(t);for(let i=0;i<4;i++){c=grade(c,true,t).card;t=c.due}return [c,t]};
+test('Hard comes back sooner than Good, Easy later',()=>{configure({fuzz:false});const [c,t]=mature();const d=g=>grade(c,g,t).card.due;
+  assert.ok(d(2)<d(3),'hard < good');assert.ok(d(3)<d(4),'good < easy');assert.equal(d(true),d(3));assert.equal(d(false),d(1))});
+test('the log records the grade',()=>{const t=at(12,0);assert.equal(grade(newCard(t),2,t).log.g,2);assert.equal(grade(newCard(t),2,t).log.ok,true);assert.equal(grade(newCard(t),1,t).log.ok,false)});
+test('retention follows how often a position comes up: 95% at 30%, 80% at 1 in 200',()=>{configure({});
+  near(retentionFor(.3),.95);near(retentionFor(1),.95);near(retentionFor(.005),.8);near(retentionFor(.0001),.8);
+  const mid=retentionFor(.04);assert.ok(mid>.86&&mid<.89,String(mid))});
+test('a position with no share uses the plain setting',()=>{configure({retention:.88});near(retentionFor(undefined),.88)});
+test('the retention setting moves the whole range, within 70-99%',()=>{configure({retention:.85});near(retentionFor(.3),.9);near(retentionFor(.005),.75);
+  configure({retention:.75});near(retentionFor(.005),.7);configure({retention:.98});near(retentionFor(.3),.99)});
+test('a card graded at higher retention is due sooner',()=>{configure({fuzz:false});const [c,t]=mature();
+  assert.ok(grade(c,3,t,.95).card.due<grade(c,3,t,.8).card.due);assert.equal(grade(c,3,t).card.due,grade(c,3,t,.9).card.due)});
+test('changed settings apply to per-card retention too',()=>{configure({fuzz:false});const [c,t]=mature();grade(c,3,t,.8);
+  configure({fuzz:false,maxIvl:2});assert.ok(grade(c,3,t,.8).card.due-t<=3*DAY)});

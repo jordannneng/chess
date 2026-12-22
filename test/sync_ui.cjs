@@ -22,7 +22,7 @@ async function signIn(p,pw,btn='#cIn'){await p.click('#gear');await p.fill('#cEm
   const b=await chromium.launch();
   const A=await device(b);
   ok(/Sign in under Settings/.test(await A.textContent('#foot')),'signed-out footer');
-  await A.evaluate(()=>{ST.cards['sicilian|test']={due:1,state:2,t:Date.now()};putCard('sicilian|test');logReview('sicilian|test',true,Date.now());saveLocal()});
+  await A.evaluate(()=>{ST.cards['sicilian|test']={due:1,state:2,t:Date.now()};putCard('sicilian|test');logReview('sicilian|test',3,Date.now());saveLocal()});
   await signIn(A,'secret123');ok(/Wrong email or password/.test(await A.textContent('#cMsg')),'sign in before an account exists is refused');
   await A.click('#cUp');await A.waitForTimeout(500);
   ok(/Signed in as me@example.com/.test(await A.textContent('#cWho')),'A signed in');

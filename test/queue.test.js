@@ -60,3 +60,14 @@ test('reviews due today are shuffled, stable within the day; learning steps come
   const last=q.reviews[q.reviews.length-1],k=last.line.keys[last.stops[0]];st.cards[k]={...st.cards[k],state:3,due:now-1000};
   assert.equal(buildQueue(st,[course],now).reviews[0].lineId,last.lineId);
 });
+const {pullAhead}=require('../app/queue.js');
+const learning=due=>({...grade(newCard(now),false,now).card,due});
+const withCards=ds=>{const st=fresh();st.day={d:dayEnd(now),lessons:1};st.progress[course.id]={done:{[alap.lessons[0].id]:{t:1}}};
+  const keys=C.cardsToCreate(course,alap,alap.lessons[0],new Set());ds.forEach((d,i)=>st.cards[keys[i]]=learning(d));return st};
+test('anything due before the 4 AM rollover can be pulled early, nothing after it',()=>{const e=dayEnd(now);
+  const st=withCards([now+20*6e4,e-1,e,e+3600e3]);
+  assert.equal(buildQueue(st,[course],now).counts.due,0);
+  assert.equal(buildQueue(st,[course],now,null,pullAhead(now)).counts.due,2)});
+test('just before the rollover a 10 minute step can still be pulled',()=>{const late=dayEnd(now)-5*6e4;
+  const st=withCards([late+10*6e4]);st.day={d:dayEnd(late),lessons:1};
+  assert.equal(buildQueue(st,[course],late,null,pullAhead(late)).counts.due,1)});

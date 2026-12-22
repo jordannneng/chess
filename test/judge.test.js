@@ -12,7 +12,13 @@ test('move reaching a later position of the line transposes',()=>{
 });
 test('illegal san is a miss',()=>assert.equal(judgeMove(mv,3,'Qh4',{}).kind,'miss'));
 const {gradeFor}=require('../app/judge.js');
+const [AGAIN,HARD,GOOD,EASY]=[1,2,3,4];
 test('due moves are graded both ways; non-due only on a miss',()=>{
-  assert.equal(gradeFor(true,'ok'),true);assert.equal(gradeFor(true,'transpose'),true);assert.equal(gradeFor(true,'miss'),false);
-  assert.equal(gradeFor(false,'ok'),null);assert.equal(gradeFor(false,'transpose'),null);assert.equal(gradeFor(false,'miss'),false);
-  assert.equal(gradeFor(true,'alt'),null);assert.equal(gradeFor(false,'alt'),null)});
+  assert.equal(gradeFor(true,'ok',3000),GOOD);assert.equal(gradeFor(true,'transpose',3000),GOOD);assert.equal(gradeFor(true,'miss',3000),AGAIN);
+  assert.equal(gradeFor(false,'ok',3000),null);assert.equal(gradeFor(false,'transpose',3000),null);assert.equal(gradeFor(false,'miss',3000),AGAIN);
+  assert.equal(gradeFor(true,'alt',3000),null);assert.equal(gradeFor(false,'alt',3000),null)});
+test('a right answer is Easy under 2 s, Hard over 5 s, Good in between',()=>{
+  assert.equal(gradeFor(true,'ok',0),EASY);assert.equal(gradeFor(true,'ok',1999),EASY);assert.equal(gradeFor(true,'ok',2000),GOOD);
+  assert.equal(gradeFor(true,'ok',5000),GOOD);assert.equal(gradeFor(true,'ok',5001),HARD)});
+test('speed never rescues a miss',()=>assert.equal(gradeFor(true,'miss',100),AGAIN));
+test('an answer with no clean timing is Good',()=>assert.equal(gradeFor(true,'ok',null),GOOD));

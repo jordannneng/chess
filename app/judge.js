@@ -13,8 +13,11 @@ function judgeMove(mv,ply,san,alts){
   if((alts[before]||[]).some(x=>x[0]===san))return {kind:'alt'};
   return {kind:'miss'};
 }
-/* due moves: Good or Again; moves that aren't due only count when missed */
-function gradeFor(due,kind){if(kind==='alt')return null;if(kind==='miss')return false;return due?true:null}
+/* due moves: a miss is Again (1), a right answer is Hard (2), Good (3) or Easy (4) by how long it took.
+   Moves that aren't due only count when missed. ms is null when the clock can't be trusted (app in the background). */
+const EASY_MS=2000,HARD_MS=5000;
+function gradeFor(due,kind,ms){if(kind==='alt')return null;if(kind==='miss')return 1;if(!due)return null;
+  if(ms==null)return 3;return ms<EASY_MS?4:ms>HARD_MS?2:3}
 const api={judgeMove,gradeFor};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else Object.assign(root,api);
 })(typeof globalThis!=='undefined'?globalThis:this);
