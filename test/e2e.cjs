@@ -15,7 +15,7 @@ async function driveLesson(shot){
     const did=await p.evaluate(()=>{const q=s=>document.querySelector('#panel '+s);const c=s=>{const e=q(s);if(e){e.click();return true}return false};
       if(ls.step==='idea')return c('[data-l=walk]');
       if(ls.step==='walk')return c('.btn.pri')||c('[data-l=wnext]');
-      if(ls.step==='whynot')return c('[data-l=wnshow]')||c('[data-l=wnend]')||c('[data-l=wnnext]');
+      if(ls.step==='whynot')return c('.ctl .btn.pri')||c('[data-l=wnext]');
       if(ls.step==='predict'){if(ls.pphase==='move'&&!q('[data-l=pnext]')){const pr=ls.preds[ls.pi];boardCtl.play(pr.mv[pr.n-1]);return true}return c('.opt')||c('[data-l=pnext]')}
       if(ls.step==='play'){const mv=ls.lns[ls.pl];if(ls.ply<mv.length&&(ls.ply%2===0)===(ls.c.side==='w')){boardCtl.play(mv[ls.ply]);return true}return c('[data-l=pline]')}
       if(ls.step==='done')return c('[data-l=ldone]');return false});

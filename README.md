@@ -18,6 +18,7 @@ node --test test/*.test.js             # unit tests
 node test/offline.cjs                  # offline + update check (needs Playwright, run after build)
 node test/sync_ui.cjs                  # two devices signing in and syncing against a stand-in server
 node test/premove.cjs                  # premoves in a review: set, played after the reply, cancelled, dropped
+node test/lesson_nav.cjs               # lesson step buttons and Why not? navigation
 node test/grading.cjs                  # speed grading and pulling later-today cards early
 node tools/freq.js                     # refresh vendor/freq.json after changing the courses (needs explorer.lichess.ovh)
 node test/e2e.cjs dist/index.html out/ # full walkthrough with screenshots

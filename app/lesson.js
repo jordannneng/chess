@@ -24,17 +24,29 @@ function startLesson(cid,mi,li,onDone,only){
   lns.forEach((mv,k)=>{let s=Math.min(l.from!=null?l.from:2,mv.length);for(const kn of known)s=Math.max(s,Math.min(cpl(mv,kn),mv.length-1));for(let j=0;j<k;j++)s=Math.max(s,cpl(mv,lns[j]));if(!lns.length)return;starts.push(s);for(let i=s+1;i<=mv.length;i++)seq.push([k,i])});
   const root=lns.length?lns.reduce((a,b)=>a.slice(0,cpl(a,b))):pathsOf(l.root||"");
   const rootLen=Math.min(root.length,Math.max(...starts.concat([0])));
-  ls={c,m,mi,li,l,lns,seq,starts,root:root.slice(0,starts.length?Math.min(...starts):root.length),step:"idea",k:0,pred:[],pi:0,wi:0,wn:0,pl:0,ply:0,score:{ok:0,half:0,miss:0},missed:new Set(),weakMode:false};
-  ls.crit=critOf(ls);ls.preds=predsOf(ls);
+  ls={c,m,mi,li,l,lns,seq,starts,root:root.slice(0,starts.length?Math.min(...starts):root.length),step:"idea",k:0,pred:[],pi:0,wi:0,wn:0,pl:0,playRun:0,ply:0,res:[],max:0,missed:new Set(),weakMode:false};
+  ls.crit=critOf(ls);ls.wseq=whyNotSeq(ls.crit);ls.preds=predsOf(ls);
   boardSide=c.side;showView("play");$("panel").innerHTML=LPANEL;boardCtl={canMove:lCanMove,canPremove:lCanPremove,play:lPlay};ls.onDone=onDone;$("panel").onclick=lClick;lIdea();
 }
 function lHead(){
   const s=ls.step;
   $("lTitle").textContent=ls.l.title;$("lMod").textContent=ls.m.title;
-  $("lSteps").innerHTML=LSTEPS.map(([k,t])=>`<span class="${k===s?"on":LSTEPS.findIndex(x=>x[0]===k)<LSTEPS.findIndex(x=>x[0]===s)?"dn":""}">${t}</span>`).join("");
+  const at=s==="done"?LSTEPS.length:LSTEPS.findIndex(x=>x[0]===s);ls.max=Math.max(ls.max,at);
+  $("lSteps").innerHTML=LSTEPS.map(([k,t],i)=>`<button type="button" data-step="${k}" class="${i===at?"on":canGo(k)?"dn":""}"${i===at?' aria-current="step"':""}${canGo(k)?"":" disabled"}>${t}</button>`).join("");
+  $("lQuit").textContent=ls.saved?"Continue":"Stop";
 }
 function lRender(text,ctl){lHead();$("lNote").innerHTML=text;$("lCtl").innerHTML=ctl;renderBoard()}
 
+/* a step opens once you have reached it, and stays open */
+function canGo(k){return LSTEPS.findIndex(x=>x[0]===k)<=ls.max&&(k!=="whynot"||ls.crit.length>0)}
+/* open a step: one you left halfway resumes there, one you finished starts over */
+function lGo(k){
+  if(k==="idea")return lIdea();
+  if(k==="walk")return lWalk(ls.wi+1<ls.seq.length?ls.wi:0);
+  if(k==="whynot")return lWhyNot(ls.wn+1<ls.wseq.length?ls.wn:0);
+  if(k==="predict"){const i=ls.preds.findIndex((_,j)=>!ls.res[j]);ls.pi=i<0?0:i;return lPredict()}
+  if(k==="play"){if(ls.pl>=ls.lns.length||ls.saved)ls.pl=0;return lPlayStart()}
+}
 /* 1. idea */
 function lIdea(){
   ls.step="idea";const mv=ls.root;setPos(mv,mv.length);
@@ -64,7 +76,14 @@ function lWalk(i){
   const sib=[...new Set(ls.lns.filter(x=>x.length>=n&&x.slice(0,n-1).join(" ")===mv.slice(0,n-1).join(" ")).map(x=>x[n-1]))].filter(s=>s!==san);
   if(sib.length&&!mine)h+=`<p class="lmeta">This lesson also covers ${sib.map(s=>esc(mvNum(n-1,s))).join(", ")}.</p>`;
   const nextIsNew=ls.wi+1<ls.seq.length&&ls.seq[ls.wi+1][0]!==k;
-  lRender(h,`<button class="btn" data-l="wprev" aria-label="Back">&lt;</button><button class="btn" data-l="wnext" aria-label="Forward">&gt;</button><span class="lmeta wpos">${ls.wi+1}/${ls.seq.length}</span>${ls.wi===ls.seq.length-1?`<button class="btn pri" data-l="${ls.crit.length?"whynot":"predict"}">Next: ${ls.crit.length?"Why not?":"Predict"}</button>`:nextIsNew?`<button class="btn pri" data-l="wnext">Next line</button>`:""}`);
+  const next=ls.crit.length?"whynot":"predict";
+  lRender(h,navCtl(ls.wi,ls.seq.length,ls.wi===ls.seq.length-1?`<button class="btn pri" data-l="${next}">Next: ${ls.crit.length?"Why not?":"Predict"}</button>`:nextIsNew?`<button class="btn pri" data-l="wnext">Next line</button>`:""));
+}
+/* back, forward and position, shared by Walkthrough and Why not? */
+function navCtl(i,n,more){return `<button class="btn" data-l="wprev" aria-label="Back">&lt;</button><button class="btn" data-l="wnext" aria-label="Forward">&gt;</button><span class="lmeta wpos">${i+1}/${n}</span>${more}`}
+function lStep(d){
+  if(ls.step==="walk"){if(ls.wi+d<ls.seq.length)lWalk(ls.wi+d);else lGo(ls.crit.length?"whynot":"predict")}
+  else if(ls.step==="whynot"){if(ls.wn+d<ls.wseq.length)lWhyNot(ls.wn+d);else lGo("predict")}
 }
 /* the side that just moved moves again (to show a threat) */
 function flipTurn(g){const f=g.fen().split(" ");f[1]=f[1]==="w"?"b":"w";f[3]="-";return new Chess(f.join(" "))}
@@ -87,26 +106,28 @@ function critOf(s){
   const sc=w=>w.share*Math.min(w.drop,400)*(w.drop>=200?2:1);out.sort((a,b)=>sc(b.nd.w)-sc(a.nd.w));
   return out.slice(0,3);
 }
-function lWhyNot(i,sub){
-  if(i>=ls.crit.length){ls.pi=0;lPredict();return}
-  ls.step="whynot";ls.wn=i;const cr=ls.crit[i],mv=cr.mv,n=cr.n,w=cr.nd.w;sub=sub||0;
-  const base=mv.slice(0,n-1),bad=base.concat([w.san],w.pv),end=Math.min(w.pv.length,6);
-  let h=`<p class="lmeta">Mistake ${i+1} of ${ls.crit.length}</p>`;arrows=[];
-  if(!ls.wnShow){
-    setPos(base,base.length);const a=arrowOfSan(game,w.san,ARROW.r);if(a)arrows=[a];
+/* positions to step through, [mistake, moves shown after it]: -1 asks the question, the last one is the right move */
+function whyNotSeq(crit){const out=[];crit.forEach((cr,i)=>{for(let k=-1;k<=wnEnd(cr)+1;k++)out.push([i,k])});return out}
+function wnEnd(cr){return Math.min(cr.nd.w.pv.length,6)}
+function lWhyNot(at){
+  ls.step="whynot";ls.wn=Math.max(0,Math.min(ls.wseq.length-1,at));
+  const [i,sub]=ls.wseq[ls.wn],cr=ls.crit[i],mv=cr.mv,n=cr.n,w=cr.nd.w,end=wnEnd(cr);
+  const base=mv.slice(0,n-1),bad=base.concat([w.san],w.pv),shown=base.length+1+sub;
+  const point=(san,c)=>{const a=arrowOfSan(game,san,c);if(a)arrows=[a]};
+  let h=`<p class="lmeta">Mistake ${i+1} of ${ls.crit.length}</p>`;
+  if(sub<0){
+    setPos(base,base.length);point(w.san,ARROW.r);
     h+=`<p>${w.share}% of ${w.src?"players rated "+w.src:"club players"} play <b>${esc(mvNum(n-1,w.san))}</b> here.${w.drop>=200?" It's a trap: it loses at least two pawns.":" It looks natural."} What goes wrong?</p>`;
-    lRender(h,`<button class="btn pri" data-l="wnshow">Show me</button>`);return;
+  }else if(sub<=end){
+    setPos(bad,shown);if(sub<end)point(w.pv[sub],ARROW.r);
+    h+=`<p><b>${esc(fmtLine(bad.slice(0,shown),n-1))}</b></p>`;
+    if(sub===end)h+=`<p>Stockfish rates this about ${pawns(w.drop)} pawns worse for ${ls.c.side==="b"?"Black":"White"} than the line move.</p>`;
+  }else{
+    setPos(base,base.length);point(mv[n-1],ARROW.g);
+    h+=`<p>The move is <b>${esc(mvNum(n-1,mv[n-1]))}</b>.${cr.nd.why?` ${esc(cr.nd.why)}`:""}</p>`;
   }
-  setPos(bad,base.length+1+sub);
-  h+=`<p><b>${esc(fmtLine(bad.slice(0,base.length+1+sub),n-1))}</b></p>`;
-  if(sub<end){
-    const a=arrowOfSan(game,w.pv[sub],ARROW.r);if(a)arrows=[a];
-    lRender(h,`<button class="btn pri" data-l="wnstep">${sub===0?"Show the reply":"Next move"}</button><button class="btn" data-l="wnend">Skip to the verdict</button>`);return;
-  }
-  const why=cr.nd.why?` ${esc(cr.nd.why)}`:"";
-  h+=`<p>Stockfish rates this about ${pawns(w.drop)} pawns worse for ${ls.c.side==="b"?"Black":"White"} than the line move.</p><p>The move is <b>${esc(mvNum(n-1,mv[n-1]))}</b>.${why}</p>`;
-  const g=new Chess();base.forEach(x=>g.move(x));ls.wnRight=arrowOfSan(g,mv[n-1],ARROW.g);
-  lRender(h,`<button class="btn" data-l="wnline">Show the right move</button><button class="btn pri" data-l="wnnext">${i+1<ls.crit.length?"Next mistake":"Next: Predict"}</button>`);
+  const last=ls.wn===ls.wseq.length-1;
+  lRender(h,navCtl(ls.wn,ls.wseq.length,last?`<button class="btn pri" data-l="predict">Next: Predict</button>`:sub>end?`<button class="btn pri" data-l="wnext">Next mistake</button>`:""));
 }
 /* 4. predict: play the move, then pick why */
 function predsOf(s){
@@ -119,7 +140,7 @@ function predsOf(s){
 function reasonPool(){const pool=[];for(const c of COURSES)for(const p in LN)if(LN[p].r)pool.push([p,LN[p].r]);return pool}
 let POOL=null;
 function lPredict(){
-  if(ls.pi>=ls.preds.length){ls.pl=0;lPlayStart();return}
+  if(ls.pi>=ls.preds.length){lGo("play");return}
   ls.step="predict";const pr=ls.preds[ls.pi];ls.ptry=0;ls.pphase="move";
   setPos(pr.mv,pr.n-1);arrows=[];
   lRender(`<p class="lmeta">Position ${ls.pi+1} of ${ls.preds.length}</p><p>${pr.n-1>0?`After <b>${esc(mvNum(pr.n-2,pr.mv[pr.n-2]))}</b>, w`:"W"}hat do you play?</p>`,`<button class="btn" data-l="preveal">Show me</button>`);
@@ -143,10 +164,12 @@ function lPredictMove(san){
     lRender(`<p class="ok">Right, <b>${esc(mvNum(pr.n-1,exp))}</b>. Why is it played?</p><div class="opts">${opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`,"");
     renderBoard();return;
   }
-  if(firstTry){ls.score.ok++;unweak(pr.p)}else{ls.score.half++;addWeak(pr.p)}
+  if(firstTry){scored("ok");unweak(pr.p)}else{scored("half");addWeak(pr.p)}
   predShow(pr,firstTry?"Right.":"That's it.");
 }
-function predMiss(pr){ls.score.miss++;addWeak(pr.p);ls.missed.add(pr.p);const exp=pr.mv[pr.n-1];setPos(pr.mv,pr.n);predShow(pr,`The move is <b>${esc(mvNum(pr.n-1,exp))}</b>.`,true)}
+/* the first answer to a position is the one that counts */
+function scored(r){ls.res[ls.pi]=ls.res[ls.pi]||r}
+function predMiss(pr){scored("miss");addWeak(pr.p);ls.missed.add(pr.p);const exp=pr.mv[pr.n-1];setPos(pr.mv,pr.n);predShow(pr,`The move is <b>${esc(mvNum(pr.n-1,exp))}</b>.`,true)}
 function predShow(pr,head,bad){
   const why=pr.nd.why;
   lRender(`<p class="${bad?"bad":"ok"}">${head}</p>${why?`<p>${esc(why)}</p>`:""}`,`<button class="btn pri" data-l="pnext">${ls.pi+1<ls.preds.length?"Next position":"Next: Play through"}</button>`);
@@ -157,17 +180,17 @@ function shakeEl(id){const n=$(id);n.classList.remove("shake");void n.offsetWidt
 /* 5. play through from the start */
 function lPlayStart(){
   if(ls.pl>=ls.lns.length){lFinish();return}
-  ls.step="play";ls.ply=0;ls.pmiss=0;setPos([],0);arrows=[];
+  ls.step="play";ls.playRun++;ls.ply=0;ls.pmiss=0;setPos([],0);arrows=[];
   lRender(`<p class="lmeta">Line ${ls.pl+1} of ${ls.lns.length}</p><p>Play the line from the start.</p>`,`<button class="btn" data-l="phint">Show me</button>`);
   lAuto();
 }
 function lAuto(){
-  const mv=ls.lns[ls.pl],run=ls;
+  const mv=ls.lns[ls.pl],run=ls,playRun=ls.playRun;
   if(ls.ply>=mv.length){
     const last=ls.pl+1>=ls.lns.length;
     lRender(`<p class="ok">${ls.pmiss?ls.pmiss+" slip"+(ls.pmiss>1?"s":"")+".":"Clean."}</p><p class="lmeta">${esc(fmtLine(mv,0))}</p>`,`<button class="btn pri" data-l="pline">${last?"Finish lesson":"Next line"}</button>`);return}
   const mine=(ls.ply%2===0)===(ls.c.side==="w");if(mine){firePremove();return}
-  setTimeout(()=>{if(ls!==run||ls.step!=="play")return;const r=game.move(mv[ls.ply]);lastMv=r;ls.ply++;renderBoard();lAuto()},ls.ply<ls.starts[ls.pl]?260:500);
+  setTimeout(()=>{if(ls!==run||ls.step!=="play"||ls.playRun!==playRun)return;const r=game.move(mv[ls.ply]);lastMv=r;ls.ply++;renderBoard();lAuto()},ls.ply<ls.starts[ls.pl]?260:500);
 }
 function lPlayMove(san){
   const mv=ls.lns[ls.pl],exp=mv[ls.ply];
@@ -180,7 +203,7 @@ function lPlayMove(san){
 }
 /* done: save progress and hand the lines to Study */
 function lFinish(){
-  ls.step="done";const c=ls.c,pr=prog(c.id),now=Date.now();
+  ls.step="done";ls.saved=true;const c=ls.c,pr=prog(c.id),now=Date.now();
   const prev=pr.done[ls.l.id];
   pr.done[ls.l.id]={t:now,lines:[...new Set((prev?prev.lines:[]).concat(ls.lns.map(x=>x.join(" "))))]};
   pr.t=now;
@@ -188,7 +211,7 @@ function lFinish(){
   for(const k of keys){ST.cards[k]={...newCard(now),t:now};putCard(k)}
   if(!prev&&!ls.m.nocards){ST.day.lessons=(ST.day.lessons||0)+1;ST.cfg.lastLessonCourse=ls.c.id}
   saveLocal();putCourse(c.id);putMeta();
-  const sc=ls.score,np=sc.ok+sc.half+sc.miss;
+  const n=k=>ls.res.filter(x=>x===k).length,sc={ok:n("ok"),half:n("half"),miss:n("miss")},np=sc.ok+sc.half+sc.miss;
   arrows=[];lHead();
   $("lNote").innerHTML=`<p class="ok"><b>Lesson done.</b></p>${np?`<p>Predict: ${sc.ok} right${sc.half?`, ${sc.half} after a second try`:""}${sc.miss?`, ${sc.miss} missed`:""}.</p>`:""}${keys.length?`<p>${keys.length} new move${keys.length>1?"s":""} to review. You'll see them again before this session ends.</p>`:""}`;
   $("lCtl").innerHTML=`<button class="btn pri" data-l="ldone">Continue</button>`;
@@ -214,35 +237,32 @@ function lPlay(san){
 function lClick(e){
   const b=e.target.closest("button");if(!b||!ls)return;
   if(b.dataset.o!==undefined){const pr=ls.preds[ls.pi],pick=ls.popts[+b.dataset.o],ok=pick===pr.nd.r;
-    if(ok){ls.score.ok++;unweak(pr.p)}else{ls.score.half++;addWeak(pr.p)}
+    if(ok){scored("ok");unweak(pr.p)}else{scored("half");addWeak(pr.p)}
     predShow(pr,ok?"Right move, right reason.":`Right move. The reason: ${esc(pr.nd.r)}`,!ok);return}
+  const k=b.dataset.step;if(k){if(k!==ls.step&&canGo(k))lGo(k);return}
   const a=b.dataset.l;if(!a)return;
-  if(a==="walk")lWalk(0);
-  if(a==="wnext"){if(ls.wi+1>=ls.seq.length){ls.crit.length?(ls.wnShow=false,lWhyNot(0)):(ls.pi=0,lPredict())}else lWalk(ls.wi+1)}
-  if(a==="wprev")lWalk(ls.wi-1);
-  if(a==="whynot"){ls.wnShow=false;lWhyNot(0)}
-  if(a==="predict"){ls.pi=0;lPredict()}
-  if(a==="wnshow"){ls.wnShow=true;ls.wsub=0;lWhyNot(ls.wn,0)}
-  if(a==="wnstep"){ls.wsub++;lWhyNot(ls.wn,ls.wsub)}
-  if(a==="wnend"){ls.wsub=Math.min(ls.crit[ls.wn].nd.w.pv.length,6);lWhyNot(ls.wn,ls.wsub)}
-  if(a==="wnline"){const cr=ls.crit[ls.wn];setPos(cr.mv,cr.n-1);arrows=ls.wnRight?[ls.wnRight]:[];renderBoard()}
-  if(a==="wnnext"){ls.wnShow=false;ls.wsub=0;lWhyNot(ls.wn+1)}
+  if(a==="walk"||a==="whynot"||a==="predict")lGo(a);
+  if(a==="wnext")lStep(1);
+  if(a==="wprev")lStep(-1);
   if(a==="preveal"){predMiss(ls.preds[ls.pi])}
   if(a==="pnext"){ls.pi++;lPredict()}
   if(a==="phint"&&ls.step==="play"){const mv=ls.lns[ls.pl];if(ls.ply<mv.length){const g=new Chess(game.fen());const ar=arrowOfSan(g,mv[ls.ply],ARROW.r);arrows=ar?[ar]:[];ls.pmiss++;addWeak(mv.slice(0,ls.ply+1).join(" "));renderBoard()}}
   if(a==="pline"){ls.pl++;lPlayStart()}
-  if(a==="ldone"){const d=ls.onDone;ls=null;arrows=[];d&&d(true)}
-  if(a==="lmap"||a==="lquit"){lQuit()}
+  if(a==="ldone"||a==="lquit")lQuit();
 }
 
 
 function prog(cid){return ST.progress[cid]||(ST.progress[cid]={done:{},weak:{},t:0})}
-function lQuit(){const d=ls&&ls.onDone;ls=null;arrows=[];d&&d(false)}
+function lQuit(){const d=ls&&ls.onDone,saved=!!ls&&!!ls.saved;ls=null;arrows=[];d&&d(saved)}
 function nextLesson(c){for(const m of c.modules)for(const l of m.lessons)if(!prog(c.id).done[l.id])return [c.modules.indexOf(m),m.lessons.indexOf(l)];return null}
-const LPANEL=`<div class="phead"><div><div class="lmeta" id="lMod"></div><h2 class="pname" id="lTitle"></h2></div><button class="btn quiet" data-l="lquit">Stop</button></div>
+const LPANEL=`<div class="phead"><div><div class="lmeta" id="lMod"></div><h2 class="pname" id="lTitle"></h2></div><button class="btn quiet" id="lQuit" data-l="lquit">Stop</button></div>
 <div class="lsteps" id="lSteps"></div><div class="lnote" id="lNote" aria-live="polite"></div><div class="ctl" id="lCtl"></div>`;
 document.addEventListener("keydown",e=>{
   if(!ls||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
-  if(ls.step==="walk"){if(e.key==="ArrowRight"){e.preventDefault();ls.wi+1<ls.seq.length?lWalk(ls.wi+1):null}if(e.key==="ArrowLeft"){e.preventDefault();lWalk(ls.wi-1)}}
-  if(ls.step==="idea"&&(e.key==="ArrowRight"||e.key==="Enter")){e.preventDefault();lWalk(0)}
+  if(ls.step==="walk"||ls.step==="whynot"){
+    const last=ls.step==="walk"?ls.wi+1>=ls.seq.length:ls.wn+1>=ls.wseq.length;
+    if(e.key==="ArrowRight"){e.preventDefault();if(!last)lStep(1)}
+    if(e.key==="ArrowLeft"){e.preventDefault();lStep(-1)}
+    return}
+  if(ls.step==="idea"&&(e.key==="ArrowRight"||(e.key==="Enter"&&document.activeElement.tagName!=="BUTTON"))){e.preventDefault();lGo("walk")}
 });
