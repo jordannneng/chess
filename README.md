@@ -21,6 +21,7 @@ node test/premove.cjs                  # premoves in a review: set, played after
 node test/lesson_nav.cjs               # lesson step buttons and Why not? navigation
 node test/grading.cjs                  # speed grading and pulling later-today cards early
 node tools/freq.js                     # refresh vendor/freq.json after changing the courses (needs explorer.lichess.ovh)
+node tools/lookalikes.js               # engine-check near-identical positions after changing the courses (needs Stockfish)
 node test/e2e.cjs dist/index.html out/ # full walkthrough with screenshots
 ```
 
@@ -29,6 +30,8 @@ How reviews are scheduled:
 - Each card aims for its own recall target, from how often the position comes up when you play your course moves against 1000-1599 rapid players (`vendor/freq.json`, Lichess explorer). 95% if you meet it in 30% of games in that opening, 80% if it is 1 in 200, a log scale between. The retention setting slides the whole range.
 - A right answer is Good, or Hard if it took over 5 seconds (`app/judge.js`). Easy is never used. A miss is Again. Time with the app in the background isn't counted.
 - When the due cards are done, anything else due before the 4 AM rollover is pulled in.
+
+Similar positions must not contradict each other. The same position always has one answer, and when two positions differ only by a move or two of yours, a move that is right in one and sound in the other (under half a pawn worse) is never a miss: use one answer for both, or list the other in `vendor/alts.json`. `test/lookalikes.test.js` enforces this, and a failure stops the deploy.
 
 - `app/` trainer code and page, `vendor/` chess.js, ts-fsrs, piece set, course data
 - `pwa/` service worker, manifest, icons, Inter font (SIL OFL), Supabase project URL + publishable key (public by design)

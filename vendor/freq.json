@@ -291,6 +291,7 @@
 "sicilian-najdorf|rnbq1rk1/pp2bppp/3ppn2/8/2BNPP2/2N5/PPP3PP/R1BQ1RK1 b -":0.000469,
 "sicilian-najdorf|rnbqk2r/pp2bppp/3p1n2/1B2p3/3NPB2/2N5/PPP2PPP/R2QK2R b KQkq":0.000115,
 "sicilian-najdorf|r2qk1nr/pp1b1pbp/2npp1p1/2p2P2/2B1P3/2N2N2/PPPP2PP/R1BQ1RK1 b kq":0.00000691,
+"sicilian-najdorf|r2qk1nr/pp1b1pbp/2np2p1/2p2p2/2B1P3/2NP1N2/PPP3PP/R1BQ1RK1 b kq":0.00000276,
 "sicilian-najdorf|r2qk1nr/pp1bppbp/3p2p1/n1p5/2B1PP2/2NP1N2/PPPB2PP/R2QK2R b KQkq":0.00000777,
 "sicilian-najdorf|r3k1nr/pp1qppbp/2np2p1/2p5/4PP2/2NP1N2/PPP3PP/R1BQ1RK1 b kq":0.000307,
 "sicilian-najdorf|r1bqk2r/pp2npbp/2npp1p1/2p5/2B1PP2/2NP1N2/PPP3PP/R1B1QRK1 b kq":0.000159,
