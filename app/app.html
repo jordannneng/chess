@@ -76,8 +76,8 @@ button.crow:hover .cname{color:var(--brass)}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .lsteps{display:flex;gap:4px;margin:6px 0 10px;flex-wrap:wrap}
-.lsteps span{font-size:12px;color:var(--mut);padding:2px 8px;border-radius:10px;border:1px solid var(--line)}
-.lsteps .on{color:var(--brass-ink);background:var(--brass);border-color:var(--brass)}.lsteps .dn{color:var(--text)}
+.lsteps button{background:none;font-size:12px;color:var(--mut);padding:2px 8px;border-radius:10px;border:1px solid var(--line)}
+.lsteps .on{color:var(--brass-ink);background:var(--brass);border-color:var(--brass)}.lsteps .dn{color:var(--text);cursor:pointer}.lsteps .dn:hover{border-color:var(--mut)}.lsteps button:disabled{cursor:default}
 .facts{font-family:var(--sans);font-size:13px;color:var(--mut);padding-left:18px;margin:.6em 0}
 .opts{display:grid;gap:6px}.opt{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;font-family:var(--sans);font-size:14px}.opt:hover{border-color:var(--brass)}
 .branch{color:var(--brass)}
@@ -144,7 +144,7 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
   .pname{font-size:17px;margin:0;line-height:1.25}
   .phead .btn.quiet{margin-right:-10px;flex:none}
   .lsteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:8px 0 4px;flex:none}
-  .lsteps span{font-size:11px;padding:3px 0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px}
+  .lsteps button{font-size:11px;padding:3px 0;min-height:36px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px}
   .lnote{order:3;min-height:0;font-size:15px;line-height:1.5}
   .lnote p{margin:.4em 0}
   .panel .ctl{order:4;position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
