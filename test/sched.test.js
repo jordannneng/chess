@@ -27,8 +27,8 @@ test('max interval and bad weights',()=>{configure({maxIvl:30});let t=at(12,0),c
 const {retentionFor}=require('../app/sched.js');
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' vs '+b);
 const mature=()=>{let t=at(12,0),c=newCard(t);for(let i=0;i<4;i++){c=grade(c,true,t).card;t=c.due}return [c,t]};
-test('Hard comes back sooner than Good, Easy later',()=>{configure({fuzz:false});const [c,t]=mature();const d=g=>grade(c,g,t).card.due;
-  assert.ok(d(2)<d(3),'hard < good');assert.ok(d(3)<d(4),'good < easy');assert.equal(d(true),d(3));assert.equal(d(false),d(1))});
+test('Hard comes back sooner than Good',()=>{configure({fuzz:false});const [c,t]=mature();const d=g=>grade(c,g,t).card.due;
+  assert.ok(d(2)<d(3),'hard < good');assert.equal(d(true),d(3));assert.equal(d(false),d(1))});
 test('the log records the grade',()=>{const t=at(12,0);assert.equal(grade(newCard(t),2,t).log.g,2);assert.equal(grade(newCard(t),2,t).log.ok,true);assert.equal(grade(newCard(t),1,t).log.ok,false)});
 test('retention follows how often a position comes up: 95% at 30%, 80% at 1 in 200',()=>{configure({});
   near(retentionFor(.3),.95);near(retentionFor(1),.95);near(retentionFor(.005),.8);near(retentionFor(.0001),.8);

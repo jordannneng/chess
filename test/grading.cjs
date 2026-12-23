@@ -14,7 +14,7 @@ const turn=()=>p.waitForFunction(()=>rv&&rv.waiting);
 const play=async wait=>{await turn();await sleep(wait);await p.evaluate(()=>boardCtl.play(rv.r.mv[rv.ply]))};
 const last=()=>p.evaluate(()=>ST.log[ST.log.length-1]);
 await p.click('#startBtn');
-await play(0);ok((await last()).g===4,'instant answer is Easy');
+await play(0);ok((await last()).g===3,'instant answer is Good');
 await play(3000);ok((await last()).g===3,'3 seconds is Good');
 await play(5200);ok((await last()).g===2,'over 5 seconds is Hard');
 await turn();await p.evaluate(()=>{Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.visibilityState});
@@ -22,5 +22,5 @@ await play(5200);ok((await last()).g===3,'time with the app in the background is
 await p.click('#panel [data-r=next]');
 ok(await p.evaluate(k=>!!rv&&rv.r.stops.some(i=>rv.r.line.keys[i]===k),later),'a step due later today is pulled in once the rest is done');
 await p.click('#panel [data-r=stop]');
-const txt=await p.$eval('#panel',e=>e.innerText);ok(/4 moves reviewed: 1 easy, 2 good, 1 hard\./.test(txt),'summary: '+txt.replace(/\n+/g,' | '));
+const txt=await p.$eval('#panel',e=>e.innerText);ok(/4 moves reviewed: 3 good, 1 hard\./.test(txt),'summary: '+txt.replace(/\n+/g,' | '));
 ok(!errs.length,'no page errors '+JSON.stringify(errs));await b.close()})().catch(e=>{console.error(e);process.exit(1)});

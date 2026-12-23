@@ -2,7 +2,7 @@
 let sess=null,rv=null;
 const AUTO_MS=300,FAST_MS=90;
 function startSession(scope){
-  sess={scope:scope||null,reviewed:0,missed:0,lessons:0,missedKeys:new Set(),grades:[0,0,0,0,0],scoped:null,asked:new Set()};
+  sess={scope:scope||null,reviewed:0,missed:0,lessons:0,missedKeys:new Set(),grades:[0,0,0,0],scoped:null,asked:new Set()};
   if(scope){sess.scoped=buildQueue(ST,COURSES,Date.now(),scope).reviews}
   showView("play");nextStep();
 }
@@ -86,7 +86,7 @@ function rvClick(e){
 }
 function fmtWhen(t){if(!t)return "nothing scheduled";const d=t-Date.now();if(d<36e5)return `in ${Math.max(1,Math.round(d/6e4))} min`;
   const dt=new Date(t),days=Math.round((dayEnd(t)-dayEnd(Date.now()))/864e5);if(days<=0)return "later today";if(days===1)return "tomorrow";return `in ${days} days`}
-function gradeText(g){return ": "+[[4,"easy"],[3,"good"],[2,"hard"],[1,"missed"]].filter(([i])=>g[i]).map(([i,w])=>`${g[i]} ${w}`).join(", ")}
+function gradeText(g){return ": "+[[3,"good"],[2,"hard"],[1,"missed"]].filter(([i])=>g[i]).map(([i,w])=>`${g[i]} ${w}`).join(", ")}
 function endSession(){
   if(!sess)return goHome();
   const s=sess;sess=null;rv=null;boardCtl={canMove:()=>false,play:()=>{}};arrows=[];

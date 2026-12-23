@@ -22,7 +22,7 @@ configure({});
 const toMs=c=>({due:+c.due,s:c.stability,d:c.difficulty,el:c.elapsed_days,sd:c.scheduled_days,ls:c.learning_steps||0,reps:c.reps,lapses:c.lapses,state:c.state,last:c.last_review?+c.last_review:null});
 const fromMs=c=>({due:new Date(c.due),stability:c.s,difficulty:c.d,elapsed_days:c.el,scheduled_days:c.sd,learning_steps:c.ls||0,reps:c.reps,lapses:c.lapses,state:c.state,last_review:c.last?new Date(c.last):undefined});
 function newCard(now){return toMs(F.createEmptyCard(new Date(now)))}
-/* g: 1 Again, 2 Hard, 3 Good, 4 Easy (or true/false for Good/Again) */
+/* g: 1 Again, 2 Hard, 3 Good (or true/false for Good/Again) */
 function grade(card,g,now,retention){g=g===true?3:+g||1;const r=fsrsFor(retention??CFG.retention).next(fromMs(card),new Date(now),g);return {card:toMs(r.card),log:{t:now,ok:g>1,g,state:card.state}}}
 function isDue(card,now,horizon){return card.due<=Math.max(now,horizon)}
 function retr(card,now){if(!card||card.state===0)return 0;return fsrsFor(CFG.retention).get_retrievability(fromMs(card),new Date(now),false)}

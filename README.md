@@ -26,7 +26,7 @@ node test/e2e.cjs dist/index.html out/ # full walkthrough with screenshots
 How reviews are scheduled:
 
 - Each card aims for its own recall target, from how often the position comes up when you play your course moves against 1000-1599 rapid players (`vendor/freq.json`, Lichess explorer). 95% if you meet it in 30% of games in that opening, 80% if it is 1 in 200, a log scale between. The retention setting slides the whole range.
-- A right answer is Easy under 2 seconds, Hard over 5, Good in between (`app/judge.js`). A miss is Again. Time with the app in the background isn't counted.
+- A right answer is Good, or Hard if it took over 5 seconds (`app/judge.js`). Easy is never used. A miss is Again. Time with the app in the background isn't counted.
 - When the due cards are done, anything else due before the 4 AM rollover is pulled in.
 
 - `app/` trainer code and page, `vendor/` chess.js, ts-fsrs, piece set, course data
