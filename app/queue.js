@@ -7,6 +7,8 @@ function cardDue(c,now,ahead){
   if(c.state===2)return c.due<S.dayEnd(now)?c.due:null;
   return c.due<=now+(ahead||0)?c.due:null;
 }
+/* how far ahead of the clock cards may be pulled once the due ones are done: up to the 4 AM rollover (at least 15 min) */
+function pullAhead(now){return Math.max(15*60e3,S.dayEnd(now)-1-now)}
 function rollDay(st,now){const d=S.dayEnd(now);if(st.day.d!==d)st.day={d,lessons:0}}
 function buildQueue(st,courses,now,scope,ahead){
   rollDay(st,now);
@@ -46,6 +48,6 @@ function nextBatch(st,now){const e=S.dayEnd(now);let first=Infinity;const ts=[];
   if(first===Infinity)return null;const until=S.dayEnd(first);return {until,count:ts.filter(t=>t<until).length,first}}
 function forecast(st,now,days){const e=S.dayEnd(now),out=Array(days).fill(0);
   for(const k in st.cards){const c=st.cards[k],t=c.state===0?(c.avail??c.due):c.due;const i=t<e?0:Math.floor((t-e)/864e5)+1;if(i<days)out[i]++}return out}
-const api={forecast,nextBatch,countStates,buildQueue,cardDue,nextDue};
+const api={pullAhead,forecast,nextBatch,countStates,buildQueue,cardDue,nextDue};
 if(isNode)module.exports=api;else Object.assign(root,api);
 })(typeof globalThis!=='undefined'?globalThis:this);

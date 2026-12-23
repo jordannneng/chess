@@ -2,7 +2,7 @@
 let sess=null,rv=null;
 const AUTO_MS=300,FAST_MS=90;
 function startSession(scope){
-  sess={scope:scope||null,reviewed:0,missed:0,lessons:0,missedKeys:new Set(),scoped:null,asked:new Set()};
+  sess={scope:scope||null,reviewed:0,missed:0,lessons:0,missedKeys:new Set(),grades:[0,0,0,0],scoped:null,asked:new Set()};
   if(scope){sess.scoped=buildQueue(ST,COURSES,Date.now(),scope).reviews}
   showView("play");nextStep();
 }
@@ -12,7 +12,7 @@ function nextStep(){
   let q=buildQueue(ST,COURSES,now);
   if(q.reviews.length)return playReview(q.reviews[0]);
   if(q.lesson&&!sess.lessonOpen){const L=q.lesson;sess.lessonOpen=true;return startLesson(L.course.id,L.mi,L.li,ok=>{sess.lessonOpen=false;if(!ok){sess.stopLessons=true;return endSession()}sess.lessons++;nextStep()})}
-  q=buildQueue(ST,COURSES,now,null,15*60e3);
+  q=buildQueue(ST,COURSES,now,null,pullAhead(now));
   if(q.reviews.length)return playReview(q.reviews[0]);
   endSession();
 }
@@ -39,23 +39,26 @@ function renderScore(){
 function rvAuto(){
   clearTimeout(rv.timer);const r=rv.r;
   if(rv.ply>=r.mv.length)return rvEnd();
-  if(r.line.keys[rv.ply]){rv.waiting=true;rv.fast=false;
+  if(r.line.keys[rv.ply]){rv.waiting=true;rv.fast=false;rv.turnAt=performance.now();
     if(rv.missAt!==rv.ply)note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`);renderScore();firePremove();return}
   const me=rv;rv.timer=setTimeout(()=>{if(rv!==me)return;lastMv=game.move(r.mv[rv.ply]);rv.ply++;arrows=[];renderBoard();renderScore();rvAuto()},rv.fast?FAST_MS:AUTO_MS);
 }
 function note(h){$("rNote").innerHTML=h}
-function gradeKey(key,ok){
+/* time spent looking elsewhere isn't thinking time: stop the clock, and the answer counts as Good */
+function untimed(){if(rv)rv.turnAt=null}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")untimed()});
+function gradeKey(key,rating){
   const now=Date.now(),c=ST.cards[key];if(!c)return;
-  const g=grade(c,ok,now).card;ST.cards[key]={...g,t:now};putCard(key);logReview(key,ok,now);saveLocal();
+  const g=grade(c,rating,now,retentionFor(FREQ[key])).card;ST.cards[key]={...g,t:now};putCard(key);logReview(key,rating,now);saveLocal();
 }
 function rvPlay(san){
   if(!rv||!rv.waiting)return;const r=rv.r,ply=rv.ply,key=r.line.keys[ply];
   if(rv.missAt===ply){if(san!==r.mv[ply]){shakeEl("rNote");renderBoard();return}
     rv.missAt=-1;lastMv=game.move(san);rv.ply++;rv.waiting=false;arrows=[];renderBoard();rvAuto();return}
-  const j=judgeMove(r.mv,ply,san,ALTS),due=rv.stops.has(ply),g=gradeFor(due,j.kind);
+  const j=judgeMove(r.mv,ply,san,ALTS),due=rv.stops.has(ply),g=gradeFor(due,j.kind,rv.turnAt==null?null:performance.now()-rv.turnAt);
   rv.res=rv.res||{};
-  if(j.kind==="alt"){note(`<p>${esc(san)} is playable, but your line plays something else. Try again.</p>`);shakeEl("rNote");renderBoard();return}
-  if(g!==null){gradeKey(key,g);if(due||!g)sess.reviewed++}
+  if(j.kind==="alt"){untimed();note(`<p>${esc(san)} is playable, but your line plays something else. Try again.</p>`);shakeEl("rNote");renderBoard();return}
+  if(g!==null){gradeKey(key,g);sess.reviewed++;sess.grades[g]++}
   if(j.kind==="miss"){
     sess.missed++;sess.missedKeys.add(key);rv.res[ply]="miss";rv.missAt=ply;
     const want=r.mv[ply];const a=arrowOfSan(game,want,ARROW.g);arrows=a?[a]:[];
@@ -83,13 +86,14 @@ function rvClick(e){
 }
 function fmtWhen(t){if(!t)return "nothing scheduled";const d=t-Date.now();if(d<36e5)return `in ${Math.max(1,Math.round(d/6e4))} min`;
   const dt=new Date(t),days=Math.round((dayEnd(t)-dayEnd(Date.now()))/864e5);if(days<=0)return "later today";if(days===1)return "tomorrow";return `in ${days} days`}
+function gradeText(g){return ": "+[[3,"good"],[2,"hard"],[1,"missed"]].filter(([i])=>g[i]).map(([i,w])=>`${g[i]} ${w}`).join(", ")}
 function endSession(){
   if(!sess)return goHome();
   const s=sess;sess=null;rv=null;boardCtl={canMove:()=>false,play:()=>{}};arrows=[];
   $("panel").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.r==="home")goHome()};
   const nd=nextDue(ST,Date.now());
   $("panel").innerHTML=`<div class="phead"><div><h2 class="pname">Session done</h2></div></div>
-<div class="lnote"><p>${s.reviewed?`${s.reviewed} move${s.reviewed>1?"s":""} reviewed${s.missed?`, ${s.missed} missed`:", none missed"}.`:"No reviews this time."}${s.lessons?` ${s.lessons} lesson${s.lessons>1?"s":""} learned.`:""}</p><p class="lmeta">Next review ${fmtWhen(nd)}.</p></div>
+<div class="lnote"><p>${s.reviewed?`${s.reviewed} move${s.reviewed>1?"s":""} reviewed${gradeText(s.grades)}.`:"No reviews this time."}${s.lessons?` ${s.lessons} lesson${s.lessons>1?"s":""} learned.`:""}</p><p class="lmeta">Next review ${fmtWhen(nd)}.</p></div>
 <div class="ctl"><button class="btn pri" data-r="home">Home</button></div>`;
   renderBoard();
 }

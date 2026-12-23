@@ -31,10 +31,10 @@ const mem=()=>{const m={};return {getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v}}
 const state=()=>({cards:{},log:[],cfg:{newPerDay:1,theme:'dark'},lastPlayed:{},progress:{},day:{d:1,lessons:0},t:0});
 
 test('rows round trip',()=>{
-  const s=state();s.cards.a={due:5,t:3};s.progress.sic={done:{l1:1},t:4};s.log.push({k:'a',t:3,ok:true,d:'x'});s.t=9;
+  const s=state();s.cards.a={due:5,t:3};s.progress.sic={done:{l1:1},t:4};s.log.push({k:'a',t:3,ok:true,g:2,d:'x'});s.t=9;
   const back=stateFromRows(rowsFor(s,{all:true,cards:[],courses:[]}));
   assert.deepStrictEqual(back.cards.a,{due:5,t:3});assert.deepStrictEqual(back.progress.sic,{done:{l1:1},t:4});
-  assert.strictEqual(back.log[0].k,'a');assert.strictEqual(back.t,9);
+  assert.strictEqual(back.log[0].k,'a');assert.strictEqual(back.log[0].g,2);assert.strictEqual(back.t,9);
 });
 
 test('two devices sync through the server, newer move wins',async()=>{

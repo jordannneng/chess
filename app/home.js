@@ -60,7 +60,7 @@ function saveFsrs(){const c={retention:+$("fRet").value,learning:$("fLearn").val
 for(const id of ["fRet","fLearn","fRelearn","fMax","fFuzz","fW"])$(id).addEventListener("change",saveFsrs);
 $("fReset").onclick=()=>{ST.cfg.fsrs={...DEFAULTS};configure(ST.cfg.fsrs);ST.t=Date.now();saveLocal();putMeta();fillFsrs();renderHome()};
 function applyFsrs(){try{configure(fsrsCfg())}catch(e){configure({})}}
-function openSettings(){$("xMsg").textContent="";$("xText").value="";$("sNew").value=ST.cfg.newPerDay??1;$("sTheme").value=ST.cfg.theme||"dark";fillFsrs();$("settings").showModal()}
+function openSettings(){untimed();$("xMsg").textContent="";$("xText").value="";$("sNew").value=ST.cfg.newPerDay??1;$("sTheme").value=ST.cfg.theme||"dark";fillFsrs();$("settings").showModal()}
 $("gear").onclick=openSettings;$("home").onclick=()=>{if(rv)clearTimeout(rv.timer);goHome()};
 $("sNew").onchange=e=>{ST.cfg.newPerDay=Math.max(0,Math.min(10,parseInt(e.target.value)||0));e.target.value=ST.cfg.newPerDay;ST.t=Date.now();saveLocal();putMeta();renderHome()};
 $("sTheme").onchange=e=>{ST.cfg.theme=e.target.value;ST.t=Date.now();applyTheme();saveLocal();putMeta()};

@@ -17,7 +17,7 @@ def page(pwa):
     files=[A+f for f in APP]
     if pwa:files[-1:-1]=[A+'cloud.js',W+'config.js']  # sync only in the app; the artifact keeps Claude sync
     app='\n'.join(js(f) for f in files)
-    for k,v in [('/*PIECES*/','\n'.join(pieces)),('/*CHESSJS*/',js(V+'chess.js')),('/*FSRS*/',js(V+'ts-fsrs.umd.js')),('/*COURSES*/',read(V+'courses.json')),('/*LN*/',read(V+'ln.json')),('/*ALTS*/',read(V+'alts.json')),('/*APP*/',app)]:
+    for k,v in [('/*PIECES*/','\n'.join(pieces)),('/*CHESSJS*/',js(V+'chess.js')),('/*FSRS*/',js(V+'ts-fsrs.umd.js')),('/*COURSES*/',read(V+'courses.json')),('/*LN*/',read(V+'ln.json')),('/*ALTS*/',read(V+'alts.json')),('/*FREQ*/',read(V+'freq.json')),('/*APP*/',app)]:
         assert k in h,k;h=h.replace(k,v,1)
     if pwa:
         head=('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16181d">'
