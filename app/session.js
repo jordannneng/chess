@@ -18,7 +18,7 @@ function nextStep(){
 }
 function lessonTitleOf(r){for(const m of r.course.modules)for(const l of m.lessons)if(l.id===r.line.lesson)return {m:m.title,l:l.title};return {m:r.course.name,l:""}}
 function playReview(r){
-  rv={r,ply:0,stops:new Set(r.stops),fast:false,missAt:-1,waiting:false,timer:null};
+  rv={r,ply:0,stops:new Set(r.stops),fast:false,missAt:-1,waiting:false,ended:false,timer:null};
   boardSide=r.course.side;boardCtl={canMove:()=>rv&&rv.waiting,canPremove:()=>!!rv&&!rv.waiting&&rv.ply<rv.r.mv.length,play:rvPlay};
   setPos([],0);
   $("panel").onclick=rvClick;
@@ -61,10 +61,10 @@ function rvPlay(san){
   if(g!==null){gradeKey(key,g);sess.reviewed++;sess.grades[g]++}
   if(j.kind==="miss"){
     sess.missed++;sess.missedKeys.add(key);rv.res[ply]="miss";rv.missAt=ply;
-    const want=r.mv[ply];const a=arrowOfSan(game,want,ARROW.g);arrows=a?[a]:[];
+    const want=r.mv[ply];arrows=[arrowOfSan(game,san,ARROW.r),arrowOfSan(game,want,ARROW.g)].filter(Boolean);
     const why=whyAt(LN,r.mv,ply);
-    note(`<p class="bad">Not ${esc(san)}. The move is <b>${esc(mvNum(ply,want))}</b>.</p>${why?`<p class="why">${esc(why)}</p>`:""}<p class="lmeta">Play it to carry on.</p>`);
-    shakeEl("rNote");renderBoard();renderScore();return;
+    note(`<p class="bad">Not ${esc(san)}. The move is <b>${esc(mvNum(ply,want))}</b>.</p>${why?`<p class="why">${esc(why)}</p>`:""}${mistakeHTML(game,san)}<p class="lmeta">Play it to carry on.</p>`);
+    shakeEl("rNote");renderBoard();renderScore();$("panel").scrollTop=1e6;return; /* small phones: the explanation is below the move list */
   }
   rv.res[ply]="ok";rv.waiting=false;
   if(j.kind==="transpose"){setPos(r.mv,j.toPly);rv.ply=j.toPly;note(`<p class="ok">${esc(san)} transposes into your line.</p>`)}
@@ -72,7 +72,7 @@ function rvPlay(san){
   arrows=[];renderBoard();renderScore();rvAuto();
 }
 function rvEnd(){
-  const r=rv.r;ST.lastPlayed[r.lineId]=Date.now();saveLocal();putMeta();rv.waiting=false;
+  const r=rv.r;ST.lastPlayed[r.lineId]=Date.now();saveLocal();putMeta();rv.waiting=false;rv.ended=true;renderEval();
   const t=lessonTitleOf(r);
   $("rCtl").innerHTML=`<button class="btn pri" data-r="next">Continue</button>`;
   note(`<p class="lineName">${esc(t.l)}</p><p class="lmeta">${esc(t.m)}</p><p class="lmeta mono">${esc(fmtLine(r.mv,0))}</p>`);

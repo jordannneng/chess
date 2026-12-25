@@ -20,6 +20,7 @@ node test/sync_ui.cjs                  # two devices signing in and syncing agai
 node test/premove.cjs                  # premoves in a review: set, played after the reply, cancelled, dropped
 node test/lesson_nav.cjs               # lesson step buttons and Why not? navigation
 node test/grading.cjs                  # speed grading and pulling later-today cards early
+node test/insight.cjs                  # captured pieces, eval bar and mistake explanations
 node tools/freq.js                     # refresh vendor/freq.json after changing the courses (needs explorer.lichess.ovh)
 node test/e2e.cjs dist/index.html out/ # full walkthrough with screenshots
 ```
@@ -29,6 +30,12 @@ How reviews are scheduled:
 - Each card aims for its own recall target, from how often the position comes up when you play your course moves against 1000-1599 rapid players (`vendor/freq.json`, Lichess explorer). 95% if you meet it in 30% of games in that opening, 80% if it is 1 in 200, a log scale between. The retention setting slides the whole range.
 - A right answer is Good, or Hard if it took over 5 seconds (`app/judge.js`). Easy is never used. A miss is Again. Time with the app in the background isn't counted.
 - When the due cards are done, anything else due before the 4 AM rollover is pulled in.
+
+What the board and the notes show (`app/insight.js`):
+
+- Captured pieces the way lichess does it: only the difference, next to the side that is up.
+- The eval bar is on through a lesson, and in a review once the line is finished. Evals are precomputed for every position the app can show (`vendor/evals.json`, Stockfish 16), so it works offline.
+- A miss explains the course move. If the wrong move is a common one (at least 5% of 100+ Lichess rapid games, 1000-1599), it also says why that move is worse (`vendor/mistakes.json`). After changing the courses run `python3 tools/mistakes.py fetch`, `analyse` and `write`; it lists how many moves still need a note in `tools/mistake_notes.json`.
 
 - `app/` trainer code and page, `vendor/` chess.js, ts-fsrs, piece set, course data
 - `pwa/` service worker, manifest, icons, Inter font (SIL OFL), Supabase project URL + publishable key (public by design)
