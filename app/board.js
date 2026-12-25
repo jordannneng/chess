@@ -20,7 +20,21 @@ function renderBoard(){
     if(dests.includes(s))h+=p?'<span class="ring"></span>':'<span class="dot"></span>';
     h+="</div>";
   }
-  $("board").innerHTML=h;$("arrows").innerHTML=arrows.map(drawArrow).join("");
+  $("board").innerHTML=h;$("arrows").innerHTML=arrows.map(drawArrow).join("");renderMat();renderEval();
+}
+/* captured pieces, lichess style: only the difference, beside the side that is up */
+function renderMat(){
+  const d=materialDiff(game),up=boardSide==="w"?1:-1;
+  const row=s=>MAT_ROLES.filter(r=>d.n[r]*s>0).map(r=>`<span>${`<i class="${r.toUpperCase()}"></i>`.repeat(Math.abs(d.n[r]))}</span>`).join("")+(d.score*s>0?`<b>+${Math.abs(d.score)}</b>`:"");
+  $("matT").innerHTML=row(-up);$("matB").innerHTML=row(up);
+}
+/* eval bar: always there in a lesson, only once the line is finished in a review */
+function renderEval(){
+  const el=$("ev"),show=!!ls||!!(rv&&rv.ended),cp=show?evalAt(EVALS,game):null;
+  el.className="ev "+boardSide+(cp==null?"":" on");if(cp==null)return;
+  const w=whiteShare(cp),[bar,num]=el.children,low=(cp>=0)===(boardSide==="w");
+  bar.style.height=(100*w).toFixed(1)+"%";num.textContent=barText(cp);num.className=(low?"lo":"hi")+(cp>=0?" onw":" onb");
+  el.setAttribute("aria-label","Engine evaluation "+evalTxt(cp));
 }
 function drawArrow(a){
   const [x1,y1]=sqXY(a.from),[x2,y2]=sqXY(a.to);const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,w=a.w||.15,hw=w*1.9,hl=w*2.2;
@@ -79,7 +93,7 @@ function initBoard(){
   const SK="opening-trainer-board";let rs=null;
   const setSize=px=>{if(px)$("bcol").style.setProperty("--bs",px+"px");else $("bcol").style.removeProperty("--bs")};
   try{const v=+localStorage.getItem(SK);if(v)setSize(v)}catch(e){}
-  $("grip").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();rs={x:e.clientX,y:e.clientY,w:$("bcol").getBoundingClientRect().width};$("grip").setPointerCapture(e.pointerId)});
+  $("grip").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();rs={x:e.clientX,y:e.clientY,w:$("bwrap").getBoundingClientRect().width};$("grip").setPointerCapture(e.pointerId)});
   $("grip").addEventListener("pointermove",e=>{if(!rs)return;const d=Math.max(e.clientX-rs.x,e.clientY-rs.y);const W=document.body.clientWidth,max=Math.max(240,Math.min(1000,W>860?W-380:W-24));setSize(Math.round(Math.min(max,Math.max(240,rs.w+d))))});
   $("grip").addEventListener("pointerup",()=>{if(!rs)return;rs=null;try{localStorage.setItem(SK,parseInt($("bcol").style.getPropertyValue("--bs"))||"")}catch(e){}});
   window.resetBoardSize=()=>{setSize(0);try{localStorage.removeItem(SK)}catch(e){}};

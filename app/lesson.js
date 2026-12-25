@@ -13,6 +13,11 @@ function lessonState(c,l){
   const fresh=l.lines.filter(x=>!p.lines.includes(x)).length;return {done:true,fresh};
 }
 let ls=null;
+/* a wrong move people often play here: how often, and what is wrong with it */
+function mistakeHTML(g,san){const m=mistakeAt(MISTAKES,g,san);
+  if(!m)return "";const cost=m.drop<50||m.drop>=1000?"":` It costs about ${pawns(m.drop)} pawns.`;
+  return `<p class="why"><b>${esc(san)}</b> is played in ${m.share}% of games here. ${esc(m.note)}${cost}</p>`;
+}
 const LSTEPS=[["idea","Idea"],["walk","Walkthrough"],["whynot","Why not?"],["predict","Predict"],["play","Play through"]];
 function startLesson(cid,mi,li,onDone,only){
   const c=COURSES.find(x=>x.id===cid);if(!c)return;const m=c.modules[mi],l=m.lessons[li];
@@ -108,6 +113,7 @@ function critOf(s){
 }
 /* positions to step through, [mistake, moves shown after it]: -1 asks the question, the last one is the right move */
 function whyNotSeq(crit){const out=[];crit.forEach((cr,i)=>{for(let k=-1;k<=wnEnd(cr)+1;k++)out.push([i,k])});return out}
+function setTo(mv){const g=new Chess();mv.forEach(s=>g.move(s));return g}
 function wnEnd(cr){return Math.min(cr.nd.w.pv.length,6)}
 function lWhyNot(at){
   ls.step="whynot";ls.wn=Math.max(0,Math.min(ls.wseq.length-1,at));
@@ -121,6 +127,7 @@ function lWhyNot(at){
   }else if(sub<=end){
     setPos(bad,shown);if(sub<end)point(w.pv[sub],ARROW.r);
     h+=`<p><b>${esc(fmtLine(bad.slice(0,shown),n-1))}</b></p>`;
+    const mk=sub===end&&mistakeAt(MISTAKES,setTo(base),w.san);if(mk&&mk.note)h+=`<p>${esc(mk.note)}</p>`;
     if(sub===end)h+=`<p>Stockfish rates this about ${pawns(w.drop)} pawns worse for ${ls.c.side==="b"?"Black":"White"} than the line move.</p>`;
   }else{
     setPos(base,base.length);point(mv[n-1],ARROW.g);
@@ -151,7 +158,7 @@ function lPredictMove(san){
     const alt=(ALTS[fk(game)]||[]).find(x=>x[0]===san);
     if(alt&&ls.ptry<2){lRender(`<p>${esc(san)} is playable, but your line plays something else. Try again.</p>`,`<button class="btn" data-l="preveal">Show me</button>`);return}
     if(ls.ptry<2){$("lNote").innerHTML=`<p>Not ${esc(san)}. One more try.</p>`;renderBoard();shakeEl("lNote");return}
-    predMiss(pr);return}
+    predMiss(pr,san);return}
   game.move(san);lastMv=game.history({verbose:true}).slice(-1)[0];arrows=[];
   const firstTry=ls.ptry===0;
   if(pr.nd.r&&firstTry){
@@ -169,10 +176,10 @@ function lPredictMove(san){
 }
 /* the first answer to a position is the one that counts */
 function scored(r){ls.res[ls.pi]=ls.res[ls.pi]||r}
-function predMiss(pr){scored("miss");addWeak(pr.p);ls.missed.add(pr.p);const exp=pr.mv[pr.n-1];setPos(pr.mv,pr.n);predShow(pr,`The move is <b>${esc(mvNum(pr.n-1,exp))}</b>.`,true)}
-function predShow(pr,head,bad){
+function predMiss(pr,san){const bad=san?mistakeHTML(setTo(pr.mv.slice(0,pr.n-1)),san):"";scored("miss");addWeak(pr.p);ls.missed.add(pr.p);const exp=pr.mv[pr.n-1];setPos(pr.mv,pr.n);predShow(pr,`The move is <b>${esc(mvNum(pr.n-1,exp))}</b>.`,true,bad)}
+function predShow(pr,head,bad,more){
   const why=pr.nd.why;
-  lRender(`<p class="${bad?"bad":"ok"}">${head}</p>${why?`<p>${esc(why)}</p>`:""}`,`<button class="btn pri" data-l="pnext">${ls.pi+1<ls.preds.length?"Next position":"Next: Play through"}</button>`);
+  lRender(`<p class="${bad?"bad":"ok"}">${head}</p>${why?`<p>${esc(why)}</p>`:""}${more||""}`,`<button class="btn pri" data-l="pnext">${ls.pi+1<ls.preds.length?"Next position":"Next: Play through"}</button>`);
 }
 function addWeak(p){const w=prog(ls.c.id).weak;w[p]=(w[p]||0)+1}
 function unweak(p){const w=prog(ls.c.id).weak;if(w[p])w[p]=Math.max(0,w[p]-1);if(!w[p])delete w[p]}
@@ -199,7 +206,7 @@ function lPlayMove(san){
   ls.pmiss++;const p=mv.slice(0,ls.ply+1).join(" ");if(!alt)addWeak(p);
   const g=new Chess(game.fen());const a=arrowOfSan(g,exp,ARROW.r);arrows=a?[a]:[];
   const nd=(LN[p]||{}),why=nd.why;
-  $("lNote").innerHTML=`<p class="bad">${alt?esc(san)+" is playable, but this line":"Not "+esc(san)+". This line"} plays <b>${esc(mvNum(ls.ply,exp))}</b>.</p>${why?`<p>${esc(why)}</p>`:""}`;renderBoard();shakeEl("lNote");
+  $("lNote").innerHTML=`<p class="bad">${alt?esc(san)+" is playable, but this line":"Not "+esc(san)+". This line"} plays <b>${esc(mvNum(ls.ply,exp))}</b>.</p>${why?`<p>${esc(why)}</p>`:""}${alt?"":mistakeHTML(game,san)}`;renderBoard();shakeEl("lNote");
 }
 /* done: save progress and hand the lines to Study */
 function lFinish(){
