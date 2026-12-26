@@ -16,7 +16,7 @@ def page(pwa):
     pieces+=['.mat i.%s{-webkit-mask-image:%s;mask-image:%s}'%(p[2],p[p.index('url('):-1],p[p.index('url('):-1]) for p in pieces if p[1]=='b']  # silhouettes for captured pieces
     h=read(A+'app.html')
     files=[A+f for f in APP]
-    if pwa:files[-1:-1]=[A+'cloud.js',W+'config.js']  # sync only in the app; the artifact keeps Claude sync
+    if pwa:files[-1:-1]=[A+'cloud.js',W+'config.js',A+'games.js',A+'games_ui.js']  # sync and Lichess only in the app; the artifact keeps Claude sync and can't reach Lichess
     app='\n'.join(js(f) for f in files)
     for k,v in [('/*PIECES*/','\n'.join(pieces)),('/*CHESSJS*/',js(V+'chess.js')),('/*FSRS*/',js(V+'ts-fsrs.umd.js')),('/*COURSES*/',read(V+'courses.json')),('/*LN*/',read(V+'ln.json')),('/*ALTS*/',read(V+'alts.json')),('/*FREQ*/',read(V+'freq.json')),('/*EVALS*/',read(V+'evals.json')),('/*MISTAKES*/',read(V+'mistakes.json')),('/*APP*/',app)]:
         assert k in h,k;h=h.replace(k,v,1)

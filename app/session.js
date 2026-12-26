@@ -42,28 +42,30 @@ function rvAuto(){
   clearTimeout(rv.timer);const r=rv.r;
   if(rv.ply>=r.mv.length)return rvEnd();
   if(r.line.keys[rv.ply]){rv.waiting=true;rv.fast=false;rv.turnAt=performance.now();
-    note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`);renderScore();firePremove();return}
+    note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`+inGame(rv.ply));renderScore();firePremove();return}
   const me=rv;rv.timer=setTimeout(()=>{if(rv!==me)return;lastMv=game.move(r.mv[rv.ply]);rv.ply++;arrows=[];renderBoard();renderScore();rvAuto()},rv.fast?FAST_MS:AUTO_MS);
 }
+/* a move you got wrong in one of your Lichess games (games_ui.js) */
+function inGame(ply,after){const c=ST.cards[rv.r.line.keys[ply]],gm=after?rv.gm&&rv.gm[ply]:c&&c.gm;return gm&&typeof gameNote==="function"?gameNote(gm,ply,after):""}
 function note(h){$("rNote").innerHTML=h}
 /* time spent looking elsewhere isn't thinking time: stop the clock, and the answer counts as Good */
 function untimed(){if(rv)rv.turnAt=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")untimed()});
 function gradeKey(key,rating){
   const now=Date.now(),c=ST.cards[key];if(!c)return;
-  const g=grade(c,rating,now,retentionFor(FREQ[key])).card;ST.cards[key]={...g,t:now};putCard(key);logReview(key,rating,now);saveLocal();
+  const g=grade(c,rating,now,retentionFor(typeof shareOf==="function"?shareOf(key):FREQ[key])).card;ST.cards[key]={...g,t:now};putCard(key);logReview(key,rating,now);saveLocal();
 }
 function rvPlay(san){
   if(!rv||!rv.waiting)return;const r=rv.r,ply=rv.ply,key=r.line.keys[ply];
   const j=judgeMove(r.mv,ply,san,ALTS),due=rv.stops.has(ply),g=gradeFor(due,j.kind,rv.turnAt==null?null:performance.now()-rv.turnAt);
   rv.res=rv.res||{};
   if(j.kind==="alt"){untimed();note(`<p>${esc(san)} is playable, but your line plays something else. Try again.</p>`);shakeEl("rNote");renderBoard();return}
-  if(g!==null){gradeKey(key,g);sess.reviewed++;sess.grades[g]++}
+  if(g!==null){const was=ST.cards[key];if(was&&was.gm)rv.gm={...rv.gm,[ply]:was.gm};gradeKey(key,g);sess.reviewed++;sess.grades[g]++}
   if(j.kind==="miss"){
     sess.missed++;sess.missedKeys.add(key);rv.res[ply]="miss";rv.waiting=false;rv.stopped=true;markAsked();
     const want=r.mv[ply];arrows=[arrowOfSan(game,san,ARROW.r),arrowOfSan(game,want,ARROW.g)].filter(Boolean);
     const why=whyAt(LN,r.mv,ply);
-    note(`<p class="bad">Not ${esc(san)}. The move is <b>${esc(mvNum(ply,want))}</b>.</p>${why?`<p class="why">${esc(why)}</p>`:""}${mistakeHTML(game,san)}<p class="lmeta">The line stops here and comes back from move 1.</p>`);
+    note(`<p class="bad">Not ${esc(san)}. The move is <b>${esc(mvNum(ply,want))}</b>.</p>${why?`<p class="why">${esc(why)}</p>`:""}${mistakeHTML(game,san)}${inGame(ply,true)}<p class="lmeta">The line stops here and comes back from move 1.</p>`);
     contBtn();
     shakeEl("rNote");renderBoard();renderScore();$("panel").scrollTop=1e6;return; /* small phones: the explanation is below the move list */
   }
@@ -78,7 +80,7 @@ function markAsked(){const a=sess.scope&&sess.scope.asked;if(a)for(const i of rv
 function rvEnd(){
   const r=rv.r;markAsked();ST.lastPlayed[r.lineId]=Date.now();saveLocal();putMeta();rv.waiting=false;rv.ended=true;renderEval();
   const t=lessonTitleOf(r);
-  note(`<p class="lineName">${esc(t.l)}</p><p class="lmeta">${esc(t.m)}</p><p class="lmeta mono">${esc(fmtLine(r.mv,0))}</p>`);
+  note(`<p class="lineName">${esc(t.l)}</p><p class="lmeta">${esc(t.m)}</p><p class="lmeta mono">${esc(fmtLine(r.mv,0))}</p>`+Object.keys(rv.gm||{}).map(i=>inGame(+i,true)).join(""));
   renderScore();contBtn();
 }
 function rvClick(e){

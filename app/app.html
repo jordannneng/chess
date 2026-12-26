@@ -127,6 +127,17 @@ dialog label.col{flex-direction:column;align-items:stretch;gap:6px}dialog textar
 .counts{display:flex;gap:18px;margin:0 0 18px;font-size:15px;color:var(--mut)}.counts b{font-size:20px;font-weight:650;margin-right:5px;font-variant-numeric:tabular-nums}
 .cn b{color:var(--new)}.cl b{color:var(--bad)}.cr b{color:var(--ok)}.cn{color:var(--mut)}
 .mini{display:inline-flex;gap:8px;margin-right:12px;font-variant-numeric:tabular-nums}.mini .cn{color:var(--new)}.mini .cl{color:var(--bad)}.mini .cr{color:var(--ok)}
+/* your Lichess games */
+#v-games{max-width:760px;margin:0 auto}
+#gamesBox p{max-width:68ch}
+#gamesRow .cmeta b{color:var(--bad);font-weight:600}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px 20px;margin:18px 0 6px;padding:0;list-style:none}
+.tally b{display:block;color:var(--text);font-size:26px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}.tally li{color:var(--mut);font-size:13px}
+.gsec{padding:22px 0 0}.gsec h2{font:600 18px/1.3 var(--sans);margin:0}
+.glist{list-style:none;margin:8px 0 0;padding:0}
+.glist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.glist .gm{font-weight:600}.glist .lmeta{margin:0;grid-column:1/3}.glist .gn{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+#v-games a,#rNote a{color:var(--brass)}
 .foot{color:var(--mut);font-size:12px;text-align:center;margin-top:36px}
 @media (max-width:860px){#v-play{grid-template-columns:1fr;justify-items:center}.panel{width:min(calc(var(--bs,580px) + 26px),calc(100vw - 32px))}.grip{display:none}}
 /* ---------- touch and phones ---------- */
@@ -200,12 +211,13 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
 <button class="icon" id="gear" aria-label="Settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main>
-<section id="v-home"><div class="today" id="today"></div><section class="week" id="week" aria-label="Moves due over the next 7 days"></section><ul class="courses" id="courses"></ul><p class="foot" id="foot"></p></section>
+<section id="v-home"><div class="today" id="today"></div><section class="week" id="week" aria-label="Moves due over the next 7 days"></section><ul class="courses" id="courses"></ul><div id="gamesRow"></div><p class="foot" id="foot"></p></section>
 <section id="v-play" hidden>
 <div class="bcol" id="bcol"><div class="mat" id="matT"></div><div class="brow"><div class="ev" id="ev" role="img"><i></i><b></b></div><div class="bwrap" id="bwrap"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 8 8"></svg><div class="grip" id="grip" aria-label="Resize board" title="Drag to resize"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6"><path d="M13 3L3 13M13 8L8 13"/></svg></div></div></div><div class="mat" id="matB"></div></div>
 <aside class="panel" id="panel"></aside>
 </section>
 <section id="v-course" hidden></section>
+<section id="v-games" hidden></section>
 </main>
 <dialog id="settings"><form method="dialog">
 <div class="dhead"><h2 tabindex="-1" autofocus>Settings</h2><button class="btn quiet">Done</button></div>
@@ -222,6 +234,12 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
 <label class="col">FSRS parameters <textarea id="fW" rows="3" spellcheck="false" placeholder="Blank uses the defaults. Paste the parameters Anki's optimizer gives you."></textarea></label>
 <p class="lmeta err" id="fErr" aria-live="polite"></p>
 <div class="ctl"><button type="button" class="btn small" id="fReset">Reset scheduling to defaults</button></div>
+<div id="gamesBox" hidden>
+<h3>Lichess games</h3>
+<p class="lmeta">Checks your blitz, rapid and classical games against your courses. A move you've learned but got wrong in a game comes back for review. Bullet isn't counted.</p>
+<label>Lichess username <input id="gUser" type="text" class="wide" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></label>
+<p class="lmeta" id="gMsg" aria-live="polite"></p>
+</div>
 <div id="syncBox" hidden>
 <h3>Sync</h3>
 <div id="syncOut"><p class="lmeta">Sign in with the same email and password on your Mac and iPhone to keep them in step.</p>

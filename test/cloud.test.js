@@ -76,3 +76,9 @@ test('sign up with email confirmation on asks to confirm first',async()=>{
   const A=Cloud({url:'https://x.supabase.co',key:'pk',fetch:f,storage:mem()});
   await assert.rejects(A.signUp('j@x','pw123456',state()),/confirmation link/);assert.ok(!A.status().signedIn);
 });
+
+test('a miss from a Lichess game keeps its game id when it syncs',()=>{
+  const st={cards:{},progress:{},cfg:{},lastPlayed:{},day:{},t:1,log:[{k:'x',t:5,ok:false,g:1,d:'d',game:'abc'},{k:'y',t:6,ok:true,g:3,d:'d'}]};
+  const back=stateFromRows(rowsFor(st,{cards:[],courses:[]}));
+  assert.strictEqual(back.log[0].game,'abc');assert.ok(!('game' in back.log[1]));
+});
