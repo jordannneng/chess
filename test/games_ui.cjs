@@ -47,9 +47,9 @@ const at=ply=>p.waitForFunction(i=>rv&&rv.waiting&&rv.ply===i,ply,{timeout:8000}
 ok(!/game/.test(await p.innerText('#rNote')),'no note on the moves you got right');
 for(const i of [0,2,4,6]){await at(i);await play()}
 await at(8);ok(/wrong in a game yesterday|wrong in a game today/.test(await p.innerText('#rNote'))&&!/Nc3/.test(await p.innerText('#rNote')),'the review says you missed this one in a game, without giving it away');
-ok(await p.evaluate(()=>rv.r.mv.length)===9,'nothing past the missed move is asked yet');
+ok(await p.evaluate(()=>rv.r.stops.join()==='8'&&rv.r.mv.length===rv.r.line.mv.length),'the missed move is the one being asked, in a line played to its end');
 if(shots)await p.screenshot({path:shots+'/review.png'});
-await play();await p.waitForFunction(()=>rv.ended);
+const end=await p.evaluate(()=>rv.r.mv.length);for(let i=8;i<end;i+=2){await at(i);await play()}await p.waitForFunction(()=>rv.ended);
 ok(/In the game you played 5\.Nc3/.test(await p.innerText('#rNote')),'afterwards it shows what you played');
 ok(await p.evaluate(k=>!ST.cards[k].gm&&!ST.cards[k].miss,key),'a right answer clears it');
 await p.evaluate(()=>checkGames());ok(await p.evaluate(()=>ST.log.filter(x=>x.game).length)===1,'nothing changes under a review in progress');

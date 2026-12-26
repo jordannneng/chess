@@ -77,7 +77,7 @@ function learnedMisses(st,walks){
   const first={};for(const x of st.log)if(!(first[x.k]<=x.t))first[x.k]=x.t;
   const out=[];
   for(const {game,r} of walks){
-    if(r.kind!=='you')continue;const c=st.cards[r.key];if(!c)continue;
+    if(r.kind!=='you')continue;const c=st.cards[r.key];if(!c||c.intro)continue;
     const learned=Math.min(first[r.key]??Infinity,c.last??Infinity,c.state===0?c.t??Infinity:Infinity);
     if(learned<game.t)out.push({key:r.key,san:r.san,id:game.id,t:game.end,counts:(c.last||0)<game.end,game,r});
   }

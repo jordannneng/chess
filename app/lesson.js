@@ -216,6 +216,7 @@ function lFinish(){
   pr.t=now;
   const keys=cardsToCreate(c,ls.m,ls.l,new Set(Object.keys(ST.cards)));
   for(const k of keys){ST.cards[k]={...newCard(now),t:now};putCard(k)}
+  for(const x of lessonPositions(c,ls.m,ls.l)){const cd=ST.cards[x.key];if(cd&&cd.intro){delete cd.intro;cd.t=now;putCard(x.key)}}
   if(!prev&&!ls.m.nocards){ST.day.lessons=(ST.day.lessons||0)+1;ST.cfg.lastLessonCourse=ls.c.id}
   saveLocal();putCourse(c.id);putMeta();
   const n=k=>ls.res.filter(x=>x===k).length,sc={ok:n("ok"),half:n("half"),miss:n("miss")},np=sc.ok+sc.half+sc.miss;

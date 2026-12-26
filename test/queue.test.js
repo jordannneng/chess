@@ -94,3 +94,6 @@ test('a scoped review asks each move once, but a miss again after its step',()=>
 test('each review also lists every due move it passes, so none is answered without counting',()=>{const {st,all}=lineSetup();
   all.forEach(k=>st.cards[k]=newCard(now-1000));const q=buildQueue(st,[course],now);assert.ok(q.reviews.length>1);
   for(const r of q.reviews)assert.deepEqual(r.passes,r.mv.map((m,i)=>i).filter(i=>r.line.keys[i]))});
+test('a new move put off for a few minutes can be pulled early like a learning step',()=>{const {st,keys}=lineSetup();
+  st.cards[keys[0]]={...newCard(now),avail:now+10*6e4};st.cards[keys[1]]={...newCard(now),avail:dayEnd(now)};
+  assert.deepEqual(asks(buildQueue(st,[course],now)),[]);assert.deepEqual(asks(buildQueue(st,[course],now,null,pullAhead(now))),[keys[0]])});
