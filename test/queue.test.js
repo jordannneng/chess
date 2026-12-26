@@ -71,3 +71,26 @@ test('anything due before the 4 AM rollover can be pulled early, nothing after i
 test('just before the rollover a 10 minute step can still be pulled',()=>{const late=dayEnd(now)-5*6e4;
   const st=withCards([late+10*6e4]);st.day={d:dayEnd(late),lessons:1};
   assert.equal(buildQueue(st,[course],late,null,pullAhead(late)).counts.due,1)});
+/* locks: a missed card carries miss until it is answered right */
+const missed=t=>grade(newCard(t-864e5),1,t).card;
+const lineSetup=()=>{const st=fresh();st.day={d:dayEnd(now),lessons:1};const les=alap.lessons[0];st.progress[course.id]={done:{[les.id]:{t:1}}};
+  const keys=C.keysAlong(course,les.lines[0].split(' ')).filter(Boolean);const all=C.cardsToCreate(course,alap,les,new Set());
+  return {st,keys,all}};
+const asks=q=>q.reviews.flatMap(r=>r.stops.map(i=>r.line.keys[i]));
+test('a miss holds back the due moves past it but they still count as due',()=>{const {st,keys}=lineSetup();
+  keys.forEach(k=>st.cards[k]=newCard(now-1000));st.cards[keys[1]]=missed(now);
+  const q=buildQueue(st,[course],now);assert.deepEqual(asks(q),[keys[0]]);assert.equal(q.counts.due,keys.length-1);
+  const later=buildQueue(st,[course],now+11*6e4);assert.deepEqual(asks(later),keys);
+  st.cards[keys[1]]=grade(st.cards[keys[1]],3,now+11*6e4).card;
+  assert.deepEqual(asks(buildQueue(st,[course],now+11*6e4)),keys.filter((k,i)=>i!==1),'answered right: the lock is gone')});
+test('moves behind a miss that only comes back another day are not counted as due today',()=>{const {st,keys}=lineSetup();
+  keys.forEach(k=>st.cards[k]=newCard(now-1000));st.cards[keys[1]]={...missed(now),due:dayEnd(now)+864e5};
+  const q=buildQueue(st,[course],now);assert.deepEqual(asks(q),[keys[0]]);assert.equal(q.counts.due,1)});
+test('a scoped review asks each move once, but a miss again after its step',()=>{const {st,all}=lineSetup();
+  all.forEach(k=>st.cards[k]=newCard(now-1000));const scope={course:course.id,module:'alapin',asked:new Set(all)};
+  assert.equal(buildQueue(st,[course],now,scope).reviews.length,0);
+  st.cards[all[0]]=missed(now);assert.equal(buildQueue(st,[course],now,scope).reviews.length,0);
+  assert.deepEqual(asks(buildQueue(st,[course],now,scope,pullAhead(now))),[all[0]])});
+test('each review also lists every due move it passes, so none is answered without counting',()=>{const {st,all}=lineSetup();
+  all.forEach(k=>st.cards[k]=newCard(now-1000));const q=buildQueue(st,[course],now);assert.ok(q.reviews.length>1);
+  for(const r of q.reviews)assert.deepEqual(r.passes,r.mv.map((m,i)=>i).filter(i=>r.line.keys[i]))});

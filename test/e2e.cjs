@@ -30,7 +30,7 @@ async function driveReviews(missFirst){
     if(st.ls){await driveLesson();continue}
     if(!st.sess)return n;
     if(st.rv&&st.w){
-      if(missFirst&&!missed){await p.evaluate(()=>{const g=new Chess(game.fen());const ms=g.moves().filter(m=>m!==rv.r.mv[rv.ply]);boardCtl.play(ms[0])});missed=true;await sleep(50);await p.screenshot({path:out+'/5-miss.png'})}
+      if(missFirst&&!missed){await p.evaluate(()=>{const g=new Chess(game.fen());const ms=g.moves().filter(m=>m!==rv.r.mv[rv.ply]);boardCtl.play(ms[0])});missed=true;await sleep(50);await p.screenshot({path:out+'/5-miss.png'});continue}
       await p.evaluate(()=>boardCtl.play(rv.r.mv[rv.ply]));n++;await sleep(20);continue}
     if(await click('#panel [data-r=next]'))continue;
     if(await click('#panel [data-r=fast]')){await sleep(150);continue}

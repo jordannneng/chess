@@ -17,14 +17,22 @@ function buildQueue(st,courses,now,scope,ahead){
     const p=st.progress[course.id]||{done:{}};const done=new Set(Object.keys(p.done||{}));
     if(scope&&scope.course&&scope.course!==course.id)continue;
     const lines=C.courseLines(course,done).map(l=>({...l,keys:C.keysAlong(course,l.mv)}));
-    const dueMap=new Map();
+    const dueMap=new Map(),locked=new Set();
+    for(const k in st.cards)if(st.cards[k].miss&&k.startsWith(course.id+'|'))locked.add(k);
     if(scope&&scope.ahead){for(const k in st.cards){if(!k.startsWith(course.id+'|'))continue;const c=st.cards[k],t=c.state===0?(c.avail??c.due):c.due;if(t<scope.ahead)dueMap.set(k,t)}}
     else if(scope){
       for(const m of course.modules){if(m.id!==scope.module)continue;for(const l of m.lessons){if(scope.lesson&&l.id!==scope.lesson)continue;if(!done.has(l.id))continue;
         for(const pos of C.lessonPositions(course,m,l))if(st.cards[pos.key])dueMap.set(pos.key,st.cards[pos.key].due)}}
     }else for(const k in st.cards){if(!k.startsWith(course.id+'|'))continue;const d=cardDue(st.cards[k],now,ahead);if(d!=null)dueMap.set(k,d)}
-    const plan=P.planReviews(lines,dueMap,st.lastPlayed||{});
-    plan.forEach(r=>{r.course=course;due+=r.stops.length});reviews.push(...plan);
+    /* a scoped review asks each move once; a missed one comes back when its step is up */
+    if(scope&&scope.asked)for(const k of [...dueMap.keys()])if(scope.asked.has(k)&&!(st.cards[k].miss&&st.cards[k].due<=now+(ahead||0)))dueMap.delete(k);
+    const plan=P.planReviews(lines,dueMap,st.lastPlayed||{},locked);
+    /* passes: every due move on the way, so one that another line was going to ask still counts when it is answered here */
+    plan.forEach(r=>{r.course=course;r.passes=r.mv.map((m,i)=>i).filter(i=>dueMap.has(r.line.keys[i]))});reviews.push(...plan);
+    /* due: also the moves waiting behind a miss, unless that miss only comes back another day */
+    const shut=new Set([...locked].filter(k=>!dueMap.has(k)&&cardDue(st.cards[k],now,pullAhead(now))==null)),reach=new Set();
+    for(const l of lines)for(const k of l.keys){if(!k)continue;if(shut.has(k))break;if(dueMap.has(k))reach.add(k)}
+    due+=reach.size;
     if(!scope&&(!lesson||lesson.course.id===st.cfg.lastLessonCourse)&&(st.day.lessons||0)<(st.cfg.newPerDay??1)){
       // with several courses, new lessons take turns: skip the course that had the last one
       let cand=null;
