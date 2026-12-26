@@ -68,7 +68,7 @@
 "r1b1k2r/ppppnppp/5q2/8/3PP3/2P1B3/P4PPP/R2QKB1R w KQkq -|Be2": "It's passive, and Black gets ...d5 in. On d3 the bishop backs up e4.",
 "r1b1k2r/ppppnppp/5q2/8/3PP3/2P1B3/P4PPP/R2QKB1R w KQkq -|e5": "...Qc6 hits c3 and g2 at the same time. Bd3 develops and holds it all together.",
 "r1b1k2r/ppppnppp/6q1/2b1n3/3NP3/2P1B3/PP2BPPP/RN1QK2R w KQkq -|Bf3": "Black plays ...d5 and takes your bishop on f3 whenever it suits.",
-"r1b1k2r/ppppnppp/6q1/2b1n3/3NP3/2P1B3/PP2BPPP/RN1QK2R w KQkq -|Nd2": "It leaves g2 hanging to the queen.",
+"r1b1k2r/ppppnppp/6q1/2b1n3/3NP3/2P1B3/PP2BPPP/RN1QK2R w KQkq -|Nd2": "It covers e4 but drops g2, which matters more. ...Qxg2 hits your rook too.",
 "r1b1kb1r/1p3ppp/p1nppq2/8/4P3/2NB1N2/PPP2PPP/R2QK2R b KQkq -|e5": "It weakens f7 and d5, and Bc4 goes straight there. You already have the bishop pair, so develop calmly.",
 "r1b1kb1r/p1pp1ppp/1np1q3/4P3/2P5/2N5/PP2QPPP/R1B1KB1R w KQkq -|Be3": "It blocks the queen's guard of e5. Black gets ...Ba6 and ...Bb4 with pressure.",
 "r1b1kb1r/p1pp1ppp/1np1q3/4P3/2P5/2N5/PP2QPPP/R1B1KB1R w KQkq -|Bf4": "...Bb4 pins the knight, and Black gets ...Ba6 and ...d5 in with tempo.",
