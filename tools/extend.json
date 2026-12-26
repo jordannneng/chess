@@ -1,0 +1,57 @@
+{
+"lines":{
+"sicilian-najdorf":{
+"e4 c5 f4 d5 exd5 Nf6 Nf3 Nxd5":"Bc4 e6 O-O Be7",
+"e4 c5 f4 d5 e5 Nc6 Nf3 Bg4":"Be2 e6 O-O Nh6 h3 Bxf3",
+"e4 c5 f4 d5 exd5 Nf6 Nc3 Nxd5 Nf3 e6":"Nxd5 exd5",
+"e4 c5 Bc4 e6 Qe2 Nc6 Nf3 a6":"O-O b5 Bb3 c4 Bxc4 bxc4",
+"e4 c5 Bc4 e6 Nc3 Nc6 d3 Nf6":"Nf3 d5 exd5 exd5 Bb5 Bd6",
+"e4 c5 Nc3 d6 Nf3 Nf6 Bc4 e6":"O-O a6 d3 b5 Bb3 Be7",
+"e4 c5 Nf3 d6 Nc3 Nf6 Bc4 e6":"O-O a6 d3 b5 Bb3 Be7",
+"e4 c5 Nf3 d6 Bc4 Nf6 Nc3 e6 O-O a6":"d3 b5 Bb3 Be7",
+"e4 c5 d4 cxd4 Qxd4 Nc6 Qe3 Nf6":"Nc3 d5 exd5 Nxd5 Nxd5 Qxd5",
+"e4 c5 c3 Nf6 f3 e5 d4 cxd4 cxd4 exd4":"Qxd4 Nc6 Qd1 d5",
+"e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 cxd4 d6 exd6 Qxd6":"Nf3 Nc6 Nc3 Bg4 Be2 e6 O-O Be7",
+"e4 c5 Nf3 d6 c3 Nf6 h3 Nc6 d3 g6":"Be2 Bg7 O-O O-O",
+"e4 c5 Nf3 d6 c3 Nf6 e5 dxe5 Nxe5 Nbd7":"Bb5 a6 Bxd7+ Nxd7 Nxd7 Bxd7",
+"e4 c5 Nc3 d6 Nf3 Nf6 d4 cxd4 Nxd4 a6":"Bg5 e6 f4 Qb6 Qd2 Qxb2 Rb1 Qa3",
+"e4 c5 Nf3 d6 Nc3 Nf6 d4 cxd4 Nxd4 a6":"Bc4 e6 Bb3 b5 O-O Be7 Qf3 Qc7",
+"e4 c5 Nc3 d6 Nge2 Nf6 d4 cxd4 Nxd4 a6":"Be2 e5 Nb3 Be7 O-O O-O Be3 Be6"
+},
+"scotch":{
+"e4 e5 Nf3 Nc6 d4 Nxd4 Nxd4 exd4 Qxd4":"Nf6 e5 Qe7 Be3 c5 exf6 cxd4 fxe7",
+"e4 e5 Nf3 d6 d4 Nf6 Nc3 Nc6 Bb5 exd4 Nxd4":"Bd7 O-O Be7 Bxc6 Bxc6 Nxc6 bxc6 Be3",
+"e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qf6 Be3 Bc5 c3":"Nge7 Bc4 O-O O-O d6 Nxc6",
+"e4 e5 Nf3 Nc6 d4 exd4 Nxd4 d6 Nc3 Nxd4 Qxd4":"Nf6 Bf4 Be7 O-O-O",
+"e4 e5 Nf3 Nc6 d4 exd4 Nxd4 d6 Nc3 g6 Nd5":"Bg7 Nb5"
+}
+},
+"notes":{
+"e4 c5 f4 d5 exd5 Nf6 Nf3 Nxd5 Bc4 e6":["Hold the knight on d5 with a pawn. Don't grab f4: after 5...Nxf4 6.d4 White hits the knight and gets every piece out with tempo.", "Back up the d5 knight"],
+"e4 c5 f4 d5 exd5 Nf6 Nf3 Nxd5 Bc4 e6 O-O Be7":["Get ready to castle. ...Nc6 and ...O-O follow, and the f4 pawn still leaves White's king a bit airy.", "Develop and get ready to castle"],
+"e4 c5 f4 d5 e5 Nc6 Nf3 Bg4 Be2 e6":["The bishop is already outside, so now close the chain with ...e6. It holds d5 and lets the other bishop out.", "Close the chain once the bishop is out"],
+"e4 c5 f4 d5 e5 Nc6 Nf3 Bg4 Be2 e6 O-O Nh6":["The knight is heading for f5, the best square it has. From there it eyes d4 and e3.", "Route the knight to f5"],
+"e4 c5 f4 d5 e5 Nc6 Nf3 Bg4 Be2 e6 O-O Nh6 h3 Bxf3":["Take. If the bishop retreats, g4 chases it and shuts your h6 knight out. After the trade ...Nf5 gives you the good squares.", "Trade before g4 chases the bishop"],
+"e4 c5 f4 d5 exd5 Nf6 Nc3 Nxd5 Nf3 e6 Nxd5 exd5":["Take back with the pawn. It opens the diagonal for your c8 bishop and keeps your queen from being chased around on d5.", "Recapture and free the c8 bishop"],
+"e4 c5 Bc4 e6 Qe2 Nc6 Nf3 a6 O-O b5":["This is what ...a6 was for. The bishop has to move again, and b3 is a bad square for it.", "Chase the bishop"],
+"e4 c5 Bc4 e6 Qe2 Nc6 Nf3 a6 O-O b5 Bb3 c4":["The bishop is trapped. Your b5 pawn guards c4, and b3 has no way out: a4 is covered by the b5 pawn too.", "Trap the bishop on b3"],
+"e4 c5 Bc4 e6 Qe2 Nc6 Nf3 a6 O-O b5 Bb3 c4 Bxc4 bxc4":["Take the piece. White gets two pawns for it at most, after Qxc4.", "Win the bishop"],
+"e4 c5 Bc4 e6 Nc3 Nc6 d3 Nf6 Nf3 d5":["Hit the bishop and take the centre. This is the break ...e6 was preparing.", "Break in the centre and hit the bishop"],
+"e4 c5 Bc4 e6 Nc3 Nc6 d3 Nf6 Nf3 d5 exd5 exd5":["Take back with the pawn. You keep a strong centre, your c8 bishop opens up and White's bishop has to move again.", "Recapture and keep the centre"],
+"e4 c5 Bc4 e6 Nc3 Nc6 d3 Nf6 Nf3 d5 exd5 exd5 Bb5 Bd6":["Develop and get ready to castle. The bishop covers e5, so White's knight can't jump in there.", "Develop and cover e5"],
+"e4 c5 Nc3 d6 Nf3 Nf6 Bc4 e6 O-O a6 d3 b5":["The point of ...a6: gain space and push the bishop back to b3, where it stares at your solid e6 pawn.", "Gain space and push the bishop back"],
+"e4 c5 Nc3 d6 Nf3 Nf6 Bc4 e6 O-O a6 d3 b5 Bb3 Be7":["Develop and get ready to castle. ...Nc6 or ...Bb7 come next.", "Develop and get ready to castle"],
+"e4 c5 d4 cxd4 Qxd4 Nc6 Qe3 Nf6 Nc3 d5":["Break at once. White has spent two moves on the queen, and it's in the way of the c1 bishop. If e5, then ...d4 forks the queen and knight.", "Break while the white queen is in the way"],
+"e4 c5 d4 cxd4 Qxd4 Nc6 Qe3 Nf6 Nc3 d5 exd5 Nxd5":["Take back with the knight and hit the queen on e3.", "Recapture and hit the queen"],
+"e4 c5 d4 cxd4 Qxd4 Nc6 Qe3 Nf6 Nc3 d5 exd5 Nxd5 Nxd5 Qxd5":["Take back. Your queen is strong in the centre, and with the c3 knight gone White can't easily chase it.", "Recapture with an active queen"],
+"e4 c5 c3 Nf6 f3 e5 d4 cxd4 cxd4 exd4 Qxd4 Nc6":["Develop and hit the queen. She has to move again while your pieces come out.", "Develop with a hit on the queen"],
+"e4 c5 c3 Nf6 f3 e5 d4 cxd4 cxd4 exd4 Qxd4 Nc6 Qd1 d5":["Open the centre while White has nothing developed. The pawn on f3 leaves the white king weak, so open lines help you.", "Open the centre against an undeveloped king"],
+"e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 cxd4 d6 exd6 Qxd6 Nf3 Nc6":["Develop and put pressure on d4, White's isolated pawn. ...Bg4 comes next.", "Develop and press on d4"],
+"e4 c5 Nf3 d6 c3 Nf6 h3 Nc6 d3 g6 Be2 Bg7":["Finish the fianchetto. The bishop makes White's d4 push harder.", "Finish the fianchetto"],
+"e4 c5 Nf3 d6 c3 Nf6 h3 Nc6 d3 g6 Be2 Bg7 O-O O-O":["Castle. White is playing slowly, so just finish developing. ...e5 is a good next move.", "Castle before starting anything"],
+"e4 c5 Nf3 d6 c3 Nf6 e5 dxe5 Nxe5 Nbd7 Bb5 a6":["Ask the bishop right away. If it takes on d7 you get the two bishops, and if it backs off you can trade on e5.", "Ask the bishop what it wants"],
+"e4 c5 Nf3 d6 c3 Nf6 e5 dxe5 Nxe5 Nbd7 Bb5 a6 Bxd7+ Nxd7":["Take back with the knight, which hits e5 again.", "Recapture and hit the e5 knight"],
+"e4 c5 Nf3 d6 c3 Nf6 e5 dxe5 Nxe5 Nbd7 Bb5 a6 Bxd7+ Nxd7 Nxd7 Bxd7":["Take back with the bishop. You have the two bishops in an open position and White has nothing developed.", "Recapture and keep the two bishops"],
+"e4 e5 Nf3 Nc6 d4 exd4 Nxd4 d6 Nc3 g6 Nd5 Bg7 Nb5":["Both knights hit c7, and the check there would fork king and rook. Even after ...Rb8 you take the pawn and Black can't castle.", "Double up on c7"]
+}
+}

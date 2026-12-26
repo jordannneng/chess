@@ -56,6 +56,9 @@ test('no miss for a move you had not learned, or learned after the game',()=>{
   assert.deepStrictEqual(found({cards:{},log:[],progress:{}},[miss('a',T)]),[]);
   const {st}=state(T+DAY);assert.deepStrictEqual(found(st,[miss('a',T)]),[]);
 });
+test('no miss for a move the line gained later that has not been shown yet',()=>{
+  const {k,st}=state(T-3*DAY);st.cards[k].intro=1;assert.deepStrictEqual(found(st,[miss('a',T)]),[]);
+});
 test('no miss when you already reviewed the move after the game',()=>{
   const {k,st}=state(T-3*DAY);st.log.push({k,t:T+DAY,g:3,ok:true});st.cards[k].last=T+DAY;
   assert.deepStrictEqual(found(st,[miss('a',T)]),[]);

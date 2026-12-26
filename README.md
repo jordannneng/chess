@@ -21,6 +21,7 @@ node test/premove.cjs                  # premoves in a review: set, played after
 node test/lesson_nav.cjs               # lesson step buttons and Why not? navigation
 node test/grading.cjs                  # speed grading and pulling later-today cards early
 node test/lock.cjs                     # a miss stops the line and holds back the moves past it
+node test/full_lines.cjs               # reviews play full lines; added moves are shown before they are asked
 node test/games_ui.cjs                 # Lichess games against a stand-in Lichess: setting, misses, repeated replies
 node test/insight.cjs                  # captured pieces, eval bar and mistake explanations
 node tools/icons.cjs                   # redraw the app icons from the board knight
@@ -33,6 +34,8 @@ How reviews are scheduled:
 - Each card aims for its own recall target, from how often the position comes up when you play your course moves against 1000-1599 rapid players (`vendor/freq.json`, Lichess explorer). 95% if you meet it in 30% of games in that opening, 80% if it is 1 in 200, a log scale between. The retention setting slides the whole range.
 - A right answer is Good, or Hard if it took over 5 seconds (`app/judge.js`). Easy is never used. A miss is Again. Time with the app in the background isn't counted.
 - A miss ends the line. Moves past it, in every line that goes through it, wait ungraded until you replay the line from move 1 and get that move right. The missed card carries `miss: 1` until then (`app/plan.js`).
+- Reviews play a line to its end. A line with fewer than 7 of your moves is only used for a due move that no longer line goes through (`FULL` in `app/plan.js`).
+- Lines that stop early are carried on with `tools/extend.json` and `tools/extend.py`, while there is a clear best move worth knowing. A test keeps every line at 6 of your moves or more. A move added to a line you already learned is shown once (`intro: 1` on the card), then asked later in the session.
 - When the due cards are done, anything else due before the 4 AM rollover is pulled in.
 
 Your Lichess games (`app/games.js`, `app/games_ui.js`; the installable app only):
