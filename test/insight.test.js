@@ -21,13 +21,13 @@ test('every position a lesson can show has an eval, matching the one in its fact
     if(w&&w.pv){const h=new Chess(g.fen());for(const x of [w.san,...w.pv.slice(0,6)]){assert.ok(h.move(x));assert.ok(I.evalAt(E,h)!=null,'why not '+p+' '+x)}}
     g.move(s);assert.equal(I.evalAt(E,g),LN[p].e,p)})}
 });
-test('common mistakes are legal moves the course does not play, each with a note',()=>{
+test('common mistakes are legal moves the course does not play, each with a note unless the engine calls it equal',()=>{
   const left=new Set(Object.keys(M));
   for(const c of COURSES)for(const m of c.modules)for(const l of m.lessons)for(const x of l.lines){const mv=x.split(' '),g=new Chess();
     for(const s of mv){if(g.turn()===c.side){const ms=M[I.posId(g)];if(ms){left.delete(I.posId(g));
       const alts=(ALTS[g.fen().split(' ').slice(0,4).join(' ')]||[]).map(a=>a[0]);
       for(const san in ms){assert.ok(g.moves().includes(san),san);assert.notEqual(san,s);assert.ok(!alts.includes(san));
-        const r=I.mistakeAt(M,g,san);assert.ok(r.share>=5&&r.share<=100);assert.ok(r.note.length>10,x+' | '+san)}}}
+        const r=I.mistakeAt(M,g,san);assert.ok(r.share>=5&&r.share<=100);assert.ok(r.drop<15?!/not your line/.test(r.note):r.note.length>10,x+' | '+san)}}}
       g.move(s)}}
   assert.equal(left.size,0);assert.equal(I.mistakeAt(M,new Chess(),'Nh3'),null);
 });

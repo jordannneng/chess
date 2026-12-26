@@ -117,7 +117,7 @@ def drops():
         (good,_),(bad,pv)=E[key(a)],E[key(w)]
         out.append({'id':k+'|'+m,'fen':b.fen(),'path':p,'best':san,'san':m,'share':share,'good':good,'bad':bad,'drop':(good-bad) if b.turn else (bad-good),'pv':pv})
     return out
-CLOSE=50   # below this a move gets a plain "it's close" line instead of a written note
+CLOSE=50   # below this a move gets a plain "it's close" line instead of a written note, and below 15 no note at all
 def write():
     E=load(WORK+'/engine.json');notes=load(ROOT+'/tools/mistake_notes.json',{});ev={};seen={}
     def put(k,cp):
@@ -130,7 +130,7 @@ def write():
     M={};missing=[]
     for d in drops():
         n=notes.get(d['id'],'')
-        if d['drop']<CLOSE:n=n or ("The engine likes it as much as the course move, so it's a fine move, just not your line." if d['drop']<15 else f"It's not a blunder: the engine puts it only {d['drop']/100:.1f} pawns behind the course move.")
+        if d['drop']<CLOSE:n=n or ("" if d['drop']<15 else f"It's not a blunder: the engine puts it only {d['drop']/100:.1f} pawns behind the course move.")
         elif not n:missing.append(d['id'])
         M.setdefault(hid(d['id'].rsplit('|',1)[0]),{})[d['san']]=[d['share'],n,max(0,d['drop'])]
     dump=lambda f,x:open(V+f,'w').write(json.dumps(x,separators=(',',':'),ensure_ascii=False))
