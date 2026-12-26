@@ -149,6 +149,7 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
   body[data-view=play] .top{display:none}
   #v-play{position:fixed;inset:0;display:flex;flex-direction:column;gap:0;padding-top:env(safe-area-inset-top);background:var(--bg)}
   .bcol{--ew:16px;--eg:0px;width:100%;flex:none}
+  .brow{padding-right:var(--ew)} /* same margin on both sides; the eval bar fills the left one */
   .mat{height:20px;padding-left:calc(var(--ew) + 4px)}.mat i{width:16px;height:16px}
   .ev{border-radius:0;box-shadow:none}.ev b{font-size:9px}
   .bwrap{box-shadow:none}

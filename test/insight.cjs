@@ -34,5 +34,6 @@ txt=await p.$eval('#rNote',e=>e.innerText);ok(txt.includes(ex.why)&&!/% of games
 for(const [w,h] of [[390,844],[375,667],[844,390]]){const q=await b.newPage({viewport:{width:w,height:h}});q.on('pageerror',e=>errs.push(e.message));await q.goto(file);await review(q);await upTo(q);
   await q.evaluate(()=>boardCtl.play(Object.entries(MISTAKES[posId(game)]).find(x=>x[1][2]>=100)[0]));await sleep(450);
   const r=await q.evaluate(()=>{const n=$('rNote').getBoundingClientRect(),m=$('matB').getBoundingClientRect();return {end:n.bottom<=innerHeight+1&&$('rNote').scrollHeight<=$('rNote').clientHeight+1,x:document.documentElement.scrollWidth<=innerWidth,board:m.bottom<=innerHeight+1&&$('bwrap').getBoundingClientRect().right<=innerWidth+1}});
+  if(h>w)ok(await q.evaluate(()=>{const b=$('bwrap').getBoundingClientRect();return Math.abs(b.left-(innerWidth-b.right))<1&&b.left>=12}),`${w}x${h}: even margins around the board`);
   ok(r.end&&r.x&&r.board,`${w}x${h}: board fits and the explanation is in view `+JSON.stringify(r));if(out)await q.screenshot({path:`${out}/miss-${w}.png`})}
 ok(!errs.length,'no page errors '+errs.join());await b.close()})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
