@@ -21,6 +21,7 @@ node test/premove.cjs                  # premoves in a review: set, played after
 node test/lesson_nav.cjs               # lesson step buttons and Why not? navigation
 node test/grading.cjs                  # speed grading and pulling later-today cards early
 node test/lock.cjs                     # a miss stops the line and holds back the moves past it
+node test/games_ui.cjs                 # Lichess games against a stand-in Lichess: setting, misses, repeated replies
 node test/insight.cjs                  # captured pieces, eval bar and mistake explanations
 node tools/icons.cjs                   # redraw the app icons from the board knight
 node tools/freq.js                     # refresh vendor/freq.json after changing the courses (needs explorer.lichess.ovh)
@@ -33,6 +34,14 @@ How reviews are scheduled:
 - A right answer is Good, or Hard if it took over 5 seconds (`app/judge.js`). Easy is never used. A miss is Again. Time with the app in the background isn't counted.
 - A miss ends the line. Moves past it, in every line that goes through it, wait ungraded until you replay the line from move 1 and get that move right. The missed card carries `miss: 1` until then (`app/plan.js`).
 - When the due cards are done, anything else due before the 4 AM rollover is pulled in.
+
+Your Lichess games (`app/games.js`, `app/games_ui.js`; the installable app only):
+
+- Set a username under Settings > Lichess games. It syncs with the other settings. The app then reads your last 300 blitz, rapid and classical games, and only newer ones after that (on opening, after a sync, or *Check now*). Games stay on the device.
+- Each game is followed through its course by position, so other move orders count. Picking another opening (`ENTRY` in `app/games.js`) is not a miss, nor is an alternative in `vendor/alts.json`.
+- A wrong move you had learned before the game, and haven't reviewed since, is graded Again at the time the game ended. That locks the line like any other miss. The card carries `gm` until its next review, so the review can say so. Right moves don't change the schedule.
+- An uncovered reply is listed once it has turned up 3 times.
+- Recall targets blend your own games into `vendor/freq.json`: 50 of your games in a course weigh as much as the Lichess average.
 
 What the board and the notes show (`app/insight.js`):
 

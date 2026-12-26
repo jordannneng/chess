@@ -48,7 +48,8 @@ function putCourse(cid){changed('course',cid);const p=ST.progress[cid];if(p)put(
 function putMeta(){changed('meta');put('meta2',{kind:'meta2',cfg:ST.cfg,lastPlayed:ST.lastPlayed,day:ST.day,t:ST.t||Date.now()})}
 function logDay(now){return new Date(sched.dayStart(now)).toISOString().slice(0,10)}
 function putLog(d){put('rlog-'+d,{kind:'rlog',d,r:ST.log.filter(x=>x.d===d),t:Date.now()})}
-function logReview(key,g,now){const d=logDay(now);ST.log.push({k:key,t:now,ok:g>1,g,d});changed('log');putLog(d)}
+/* game: the Lichess game a miss came from, if it did */
+function logReview(key,g,now,game){const d=logDay(now);ST.log.push({k:key,t:now,ok:g>1,g,d,...(game&&{game})});changed('log');putLog(d)}
 function importText(text){const n=mergeState(ST,parseExport(text));saveLocal();changed('all');
   if(db&&uid){for(const k in ST.cards)putCard(k);for(const k in ST.progress)putCourse(k);for(const d of new Set(ST.log.map(x=>x.d)))putLog(d);putMeta()}
   return n}

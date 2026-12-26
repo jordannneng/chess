@@ -1,7 +1,7 @@
 /* Home, course page, settings, view switching and startup. */
 const SOON=[];
-function showView(v){for(const id of ["home","play","course"])$("v-"+id).hidden=id!==v;document.body.dataset.view=v;if(v==="play")renderBoard();window.scrollTo(0,0)}
-function goHome(){sess=null;rv=null;ls=null;boardCtl={canMove:()=>false,play:()=>{}};renderHome();showView("home");if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
+function showView(v){for(const id of ["home","play","course","games"])$("v-"+id).hidden=id!==v;document.body.dataset.view=v;if(v==="play")renderBoard();window.scrollTo(0,0)}
+function goHome(){sess=null;rv=null;ls=null;boardCtl={canMove:()=>false,play:()=>{}};if(typeof markMisses==="function")markMisses();renderHome();showView("home");if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
 function lessonCount(c){let n=0,d=0;const p=ST.progress[c.id]||{done:{}};for(const m of c.modules)for(const l of m.lessons){n++;if(p.done&&p.done[l.id])d++}return [d,n]}
 function courseCards(c){return Object.keys(ST.cards).filter(k=>k.startsWith(c.id+"|"))}
 function knowOf(keys){const now=Date.now();const rs=keys.map(k=>ST.cards[k]).filter(c=>c&&c.state!==0).map(c=>retr(c,now));return rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:null}
@@ -24,6 +24,7 @@ ${n||L?`<button class="btn pri start" id="startBtn">Start</button>`:(nb=nextBatc
     return `<li><button class="crow" data-c="${esc(c.id)}"><span class="side ${c.side}" aria-hidden="true"></span><span class="cname">${esc(c.name)}</span>
 <span class="cmeta">${miniCounts(c.id)} ${d} of ${t} lessons${k!=null?`, ${Math.round(k*100)}% recall`:""}</span><span class="bar"><i style="width:${t?100*d/t:0}%"></i></span></button></li>`}).join("")+
   SOON.map(s=>`<li><div class="crow soon"><span class="side ${s.side}" aria-hidden="true"></span><span class="cname">${esc(s.name)}</span><span class="cmeta">${esc(s.note)}</span></div></li>`).join("");
+  if(typeof renderGamesRow==="function")renderGamesRow();
 }
 function restText(nd){const more=COURSES.some(c=>c.modules.some(m=>m.lessons.some(l=>!(ST.progress[c.id]&&ST.progress[c.id].done&&ST.progress[c.id].done[l.id]))));
   const parts=[];if(nd)parts.push(`Next review ${fmtWhen(nd)}.`);if(more)parts.push((ST.cfg.newPerDay??1)>0?"Next lesson tomorrow.":"New lessons are off in Settings.");return parts.join(" ")||"Every lesson is done."}
@@ -60,7 +61,7 @@ function saveFsrs(){const c={retention:+$("fRet").value,learning:$("fLearn").val
 for(const id of ["fRet","fLearn","fRelearn","fMax","fFuzz","fW"])$(id).addEventListener("change",saveFsrs);
 $("fReset").onclick=()=>{ST.cfg.fsrs={...DEFAULTS};configure(ST.cfg.fsrs);ST.t=Date.now();saveLocal();putMeta();fillFsrs();renderHome()};
 function applyFsrs(){try{configure(fsrsCfg())}catch(e){configure({})}}
-function openSettings(){untimed();$("xMsg").textContent="";$("xText").value="";$("sNew").value=ST.cfg.newPerDay??1;$("sTheme").value=ST.cfg.theme||"dark";fillFsrs();$("settings").showModal()}
+function openSettings(){untimed();$("xMsg").textContent="";$("xText").value="";$("sNew").value=ST.cfg.newPerDay??1;$("sTheme").value=ST.cfg.theme||"dark";fillFsrs();if(typeof fillGames==="function")fillGames();$("settings").showModal()}
 $("gear").onclick=openSettings;$("home").onclick=()=>{if(rv)clearTimeout(rv.timer);goHome()};
 $("sNew").onchange=e=>{ST.cfg.newPerDay=Math.max(0,Math.min(10,parseInt(e.target.value)||0));e.target.value=ST.cfg.newPerDay;ST.t=Date.now();saveLocal();putMeta();renderHome()};
 $("sTheme").onchange=e=>{ST.cfg.theme=e.target.value;ST.t=Date.now();applyTheme();saveLocal();putMeta()};
@@ -84,10 +85,11 @@ loadLocal();applyFsrs();applyTheme();initBoard();goHome();
 const cloud=typeof Cloud==="function"&&window.SYNC?Cloud(window.SYNC):null;
 function footText(ok){if(ok)return "Synced to your Claude account.";if(!cloud)return "Saved on this device.";const s=cloud.status();
   return !s.signedIn?"Saved on this device. Sign in under Settings to sync.":s.pending||s.error?"Changes waiting to sync.":`Synced${s.last?" at "+new Date(s.last).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):""}.`}
+const lichess=typeof setupGames==="function"?setupGames():null;
 if(cloud)setupCloud();
 function setupCloud(){
   $("syncBox").hidden=false;let timer=null;
-  const run=()=>{clearTimeout(timer);timer=null;if(!navigator.onLine)return;cloud.sync(ST).then(r=>{saveLocal();if(r&&r.got.rows){applyFsrs();applyTheme();if(document.body.dataset.view==="home")renderHome()}}).catch(()=>{saveLocal()})};
+  const run=()=>{clearTimeout(timer);timer=null;if(!navigator.onLine)return;cloud.sync(ST).then(r=>{saveLocal();if(r&&r.got.rows){applyFsrs();applyTheme();if(document.body.dataset.view==="home")renderHome()}if(lichess)lichess.auto()}).catch(()=>{saveLocal()})};
   const soon=()=>{if(!timer)timer=setTimeout(run,4000)};
   onChange((kind,id)=>{cloud.mark(kind,id);soon()});
   addEventListener("online",run);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")run()});
