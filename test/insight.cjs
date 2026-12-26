@@ -19,9 +19,11 @@ ok(!gaps.miss.length,`all ${gaps.n} lesson positions have an eval `+gaps.miss.sl
 const mat=await p.evaluate(()=>{const f=mv=>{game=setTo(mv.split(' '));renderBoard();return [matT.innerText.trim(),matT.querySelectorAll('i').length,matB.innerText.trim(),matB.querySelectorAll('i').length].join()};
   boardSide='w';const a=f('e4 e5 Nf3 Nc6'),b=f('e4 d5 exd5'),c=f('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6');boardSide='b';return [a,b,c,f('e4 d5 exd5')]});
 ok(mat.join('|')===',0,,0|,0,+1,1|,1,,1|+1,1,,0','captured pieces sit with the side that is up: '+mat.join(' | '));
-/* a miss in Predict */
-await p.evaluate(()=>{for(const c of COURSES)for(const [mi,m] of c.modules.entries())for(const li of m.lessons.keys()){startLesson(c.id,mi,li);const i=ls.preds.findIndex(x=>MISTAKES[posId(setTo(x.mv.slice(0,x.n-1)))]);if(i>=0){ls.pi=i;lPredict();const s=Object.keys(MISTAKES[posId(game)])[0];boardCtl.play(s);boardCtl.play(s);return}}});
-ok(/is played in \d+% of games here\. \w/.test(await p.$eval('#lNote',e=>e.innerText)),'a common mistake is explained in Predict');
+/* a miss in Predict: a move with a note, then one the engine calls equal, which only gets how often it is played */
+const predMistake=noted=>p.evaluate(noted=>{for(const c of COURSES)for(const [mi,m] of c.modules.entries())for(const li of m.lessons.keys()){startLesson(c.id,mi,li);
+  for(const [i,x] of ls.preds.entries()){const e=Object.entries(MISTAKES[posId(setTo(x.mv.slice(0,x.n-1)))]||{}).find(e=>!!e[1][1]===noted);if(e){ls.pi=i;lPredict();boardCtl.play(e[0]);boardCtl.play(e[0]);return $('lNote').querySelector('.why b')?.parentElement.textContent}}}},noted);
+let pm=await predMistake(true);ok(/is played in \d+% of games here\. \w/.test(pm),'a common mistake is explained in Predict: '+pm);
+pm=await predMistake(false);ok(/is played in \d+% of games here\.$/.test(pm),'an equal move gets no verdict: '+pm);
 /* reviews */
 await review(p);ok(!(await bar(p)).on,'no bar while a review is running');await upTo(p);
 const ex=await p.evaluate(()=>{const w=Object.entries(MISTAKES[posId(game)]).find(x=>x[1][2]>=100);boardCtl.play(w[0]);return {why:whyAt(LN,rv.r.mv,rv.ply),san:w[0],note:w[1][1]}});

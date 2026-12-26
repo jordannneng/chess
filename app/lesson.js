@@ -16,7 +16,7 @@ let ls=null;
 /* a wrong move people often play here: how often, and what is wrong with it */
 function mistakeHTML(g,san){const m=mistakeAt(MISTAKES,g,san);
   if(!m)return "";const cost=m.drop<50||m.drop>=1000?"":` It costs about ${pawns(m.drop)} pawns.`;
-  return `<p class="why"><b>${esc(san)}</b> is played in ${m.share}% of games here. ${esc(m.note)}${cost}</p>`;
+  return `<p class="why"><b>${esc(san)}</b> is played in ${m.share}% of games here.${m.note?" "+esc(m.note):""}${cost}</p>`;
 }
 const LSTEPS=[["idea","Idea"],["walk","Walkthrough"],["whynot","Why not?"],["predict","Predict"],["play","Play through"]];
 function startLesson(cid,mi,li,onDone,only){
