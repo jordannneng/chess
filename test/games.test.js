@@ -18,6 +18,10 @@ test('opponent left first: nothing about you, just their move',()=>{
   assert.deepStrictEqual(pick(r,'course','kind','ply','san'),{course:'sicilian-najdorf',kind:'them',ply:4,san:'h4'});
   assert.strictEqual(r.key,undefined);assert.strictEqual(r.keys.length,2,'1...c5 and 2...d6 were yours and right');
 });
+test('early sidelines 2...Bc5 and 2...Qf6 are in the Scotch course',()=>{
+  assert.deepStrictEqual(pick(walk('w','e4 e5 Nf3 Bc5 Bc4 Nc6'),'course','kind','san','want'),{course:'scotch',kind:'you',san:'Bc4',want:['Nxe5']});
+  assert.deepStrictEqual(pick(walk('w','e4 e5 Nf3 Qf6 Nc3 c6 Bc4 d6'),'course','kind','san','want'),{course:'scotch',kind:'you',san:'Bc4',want:['d4']});
+});
 test('playing a whole line is the end of the course, not a mistake',()=>{
   assert.strictEqual(walk('w','e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nc3 Bb4 Be2 Bxc3+ bxc3 Qxe4 O-O d6 Re1').kind,'end');
 });
