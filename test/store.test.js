@@ -11,3 +11,9 @@ test('migrateDone creates cards once, new with avail, idempotent',()=>{const m=c
   for(const c of Object.values(st.cards)){assert.equal(c.state,0);assert.ok(c.avail>=now)}
   assert.equal(S.migrateDone(st,progress,[course],now),0)});
 test('newer t wins',()=>{assert.equal(S.newer({t:5,x:1},{t:3,x:2}).x,1);assert.equal(S.newer({t:1,x:1},{t:3,x:2}).x,2);assert.equal(S.newer(undefined,{t:3,x:2}).x,2)});
+test('moves added to a line after its lesson are marked to be shown first',()=>{const m=course.modules.find(m=>m.id==='alapin'),l=m.lessons[0],full=l.lines[0],cut=full.split(' ').slice(0,-4).join(' ');
+  const done=lines=>({[course.id]:{done:{[l.id]:{t:1,lines}}}}),C=require('../app/course.js');
+  const st={cards:{}};S.migrateDone(st,done([cut,...l.lines.slice(1)]),[course],now);
+  const shown=Object.keys(st.cards).filter(k=>st.cards[k].intro),taught=new Set([cut,...l.lines.slice(1)].flatMap(x=>C.keysAlong(course,x.split(' '))));
+  assert.ok(shown.length>0);assert.deepEqual(shown.sort(),Object.keys(st.cards).filter(k=>!taught.has(k)).sort());
+  for(const p of [done(l.lines),{[course.id]:{done:{[l.id]:{t:1}}}}]){const s2={cards:{}};S.migrateDone(s2,p,[course],now);assert.ok(Object.values(s2.cards).every(c=>!c.intro),'learned in the lesson, or no record of what was')}});

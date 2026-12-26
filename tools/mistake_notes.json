@@ -763,5 +763,17 @@
 "rnbqr1k1/ppp1bppp/3p1n2/8/3NP3/2N5/PPP1BPPP/R1BQ1RK1 w - -|Bg5": "Black plays ...Nxe4, which uncovers the e7 bishop on yours, and wins the pawn.",
 "rnbqr1k1/ppp1bppp/3p1n2/8/3NP3/2N5/PPP1BPPP/R1BQ1RK1 w - -|Nf5": "Black takes the knight, and your pawns are spread out in front of your king.",
 "rnbqr1k1/ppp2pbp/3p1np1/8/3NP3/2N1B3/PPPQ1PPP/2KR1B1R w - -|Bd3": "...Nc6 trades off your d4 knight. f3 holds e4 for good.",
-"rnbqr1k1/ppp2pbp/3p1np1/8/3NP3/2N1B3/PPPQ1PPP/2KR1B1R w - -|Bh6": "Black takes on e4, and the queen is pulled off to h6. f3 holds e4 first."
+"rnbqr1k1/ppp2pbp/3p1np1/8/3NP3/2N1B3/PPPQ1PPP/2KR1B1R w - -|Bh6": "Black takes on e4, and the queen is pulled off to h6. f3 holds e4 first.",
+"r1bqkb1r/pp1p1ppp/2n2n2/8/4P3/5P2/PP4PP/RNBQKBNR b KQkq -|Be7": "Too quiet. White gets Bc4 in and holds d5 back. Play ...d5 while White has nothing developed.",
+"r1bqkb1r/pp1npppp/5n2/1Bp1N3/8/2P5/PP1P1PPP/RNBQK2R b KQkq -|e6": "It gives White time to castle. Ask the bishop with ...a6 first.",
+"r1bqkb1r/pp1npppp/5n2/1Bp1N3/8/2P5/PP1P1PPP/RNBQK2R b KQkq -|g6": "Qb3 hits f7 and you have to patch it with ...e6, which leaves holes next to your g6 pawn.",
+"r1bqkb1r/1p1Bpppp/p4n2/2p1N3/8/2P5/PP1P1PPP/RNBQK2R b KQkq -|Bxd7": "It leaves White's knight sitting on e5. ...Nxd7 takes back and hits it.",
+"r1bqkb1r/1p1Npppp/p7/2p5/8/2P5/PP1P1PPP/RNBQK2R b KQkq -|Qxd7": "White gets d4 in easily. ...Bxd7 brings your bishop out and keeps d4 under your queen's eye.",
+"rnbqkb1r/1p3ppp/p2ppn2/2p5/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -|d5": "After exd5 b5 Bb3 the centre opens while your king is still on e8, and White is already castled.",
+"r1bqkb1r/pp3ppp/2n2n2/1Bpp4/8/2NP1N2/PPP2PPP/R1BQK2R b KQkq -|a6": "Bxc6+ bxc6 leaves you with weak pawns, and Qe2+ is still coming. Develop instead.",
+"rnbqkb1r/pp3ppp/4p3/2pN4/5P2/5N2/PPPP2PP/R1BQKB1R b KQkq -|Qxd5": "The queen gets chased. After g3 and Bg2 White's bishop lines up against her.",
+"rnbqkb1r/pp2pppp/8/2pn4/2B2P2/5N2/PPPP2PP/RNBQK2R b KQkq -|Nxf4": "d4 hits the knight, and White gets every piece out while yours are still at home.",
+"rnbqkb1r/pp2pppp/8/2pn4/2B2P2/5N2/PPPP2PP/RNBQK2R b KQkq -|Bg4": "After h3 Bxf3 Qxf3 the queen hits d5 and eyes b7 and f7.",
+"rnbqkb1r/pp3ppp/4p3/2pn4/2B2P2/5N2/PPPP2PP/RNBQ1RK1 b kq -|Nxf4": "d4 hits the knight and opens the bishop and rook at it. You're a pawn up but far behind in development.",
+"r2qkbnr/pp3ppp/2n1p3/2ppP3/5Pb1/5N2/PPPPB1PP/RNBQ1RK1 b kq -|c4": "White breaks it up with b3, and you've spent a move on pawns instead of getting the knight to f5."
 }

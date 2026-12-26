@@ -41,10 +41,18 @@ function renderScore(){
 function rvAuto(){
   clearTimeout(rv.timer);const r=rv.r;
   if(rv.ply>=r.mv.length)return rvEnd();
-  if(r.line.keys[rv.ply]){rv.waiting=true;rv.fast=false;rv.turnAt=performance.now();
+  if(r.line.keys[rv.ply]){rv.waiting=true;rv.fast=false;rv.turnAt=performance.now();if(isIntro(rv.ply))return rvIntro();
     note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`+inGame(rv.ply));renderScore();firePremove();return}
   const me=rv;rv.timer=setTimeout(()=>{if(rv!==me)return;lastMv=game.move(r.mv[rv.ply]);rv.ply++;arrows=[];renderBoard();renderScore();rvAuto()},rv.fast?FAST_MS:AUTO_MS);
 }
+/* a move added to the line since you learned it: show it, let it be played, and ask for it later in the session */
+const INTRO_MS=10*60e3;
+function isIntro(ply){const c=ST.cards[rv.r.line.keys[ply]];return !!(c&&c.intro)}
+function rvIntro(){
+  const r=rv.r,want=r.mv[rv.ply],why=whyAt(LN,r.mv,rv.ply);arrows=[arrowOfSan(game,want,ARROW.g)].filter(Boolean);pre=null;preSel=false;
+  note(`<p>New move, this line now goes further: <b>${esc(mvNum(rv.ply,want))}</b>. Play it.</p>${why?`<p class="why">${esc(why)}</p>`:""}`);renderBoard();renderScore();
+}
+function introDone(key){const now=Date.now(),c={...ST.cards[key],avail:now+INTRO_MS,t:now};delete c.intro;ST.cards[key]=c;putCard(key);saveLocal();rv.shown=(rv.shown||new Set()).add(key)}
 /* a move you got wrong in one of your Lichess games (games_ui.js) */
 function inGame(ply,after){const c=ST.cards[rv.r.line.keys[ply]],gm=after?rv.gm&&rv.gm[ply]:c&&c.gm;return gm&&typeof gameNote==="function"?gameNote(gm,ply,after):""}
 function note(h){$("rNote").innerHTML=h}
@@ -57,6 +65,8 @@ function gradeKey(key,rating){
 }
 function rvPlay(san){
   if(!rv||!rv.waiting)return;const r=rv.r,ply=rv.ply,key=r.line.keys[ply];
+  if(isIntro(ply)){if(san!==r.mv[ply]){shakeEl("rNote");renderBoard();return}
+    introDone(key);rv.res={...rv.res,[ply]:"ok"};rv.waiting=false;lastMv=game.move(san);rv.ply++;note("");arrows=[];renderBoard();renderScore();return rvAuto()}
   const j=judgeMove(r.mv,ply,san,ALTS),due=rv.stops.has(ply),g=gradeFor(due,j.kind,rv.turnAt==null?null:performance.now()-rv.turnAt);
   rv.res=rv.res||{};
   if(j.kind==="alt"){untimed();note(`<p>${esc(san)} is playable, but your line plays something else. Try again.</p>`);shakeEl("rNote");renderBoard();return}
@@ -76,7 +86,7 @@ function rvPlay(san){
 }
 function contBtn(){$("rCtl").innerHTML=`<button class="btn pri" data-r="next">Continue</button>`;$("rCtl").querySelector("button").focus()}
 /* scoped reviews: every stop up to here has had its turn */
-function markAsked(){const a=sess.scope&&sess.scope.asked;if(a)for(const i of rv.stops)if(i<=rv.ply)a.add(rv.r.line.keys[i])}
+function markAsked(){const a=sess.scope&&sess.scope.asked;if(a)for(const i of rv.stops)if(i<=rv.ply&&!(rv.shown&&rv.shown.has(rv.r.line.keys[i])))a.add(rv.r.line.keys[i])}
 function rvEnd(){
   const r=rv.r;markAsked();ST.lastPlayed[r.lineId]=Date.now();saveLocal();putMeta();rv.waiting=false;rv.ended=true;renderEval();
   const t=lessonTitleOf(r);

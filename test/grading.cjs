@@ -19,6 +19,9 @@ await play(3000);ok((await last()).g===3,'3 seconds is Good');
 await play(5200);ok((await last()).g===2,'over 5 seconds is Hard');
 await turn();await p.evaluate(()=>{Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.visibilityState});
 await play(5200);ok((await last()).g===3,'time with the app in the background is not held against you');
+/* the rest of the line isn't due: right answers there don't count */
+const left=await p.evaluate(()=>rv.r.line.keys.slice(rv.ply,rv.r.mv.length).filter(Boolean).length),n=await p.evaluate(()=>ST.log.length);for(let i=0;i<left;i++)await play(0);
+ok(await p.evaluate(()=>ST.log.length)===n,`${left} more moves to the end of the line, not graded`);
 await p.click('#panel [data-r=next]');
 ok(await p.evaluate(k=>!!rv&&rv.r.stops.some(i=>rv.r.line.keys[i]===k),later),'a step due later today is pulled in once the rest is done');
 await p.click('#panel [data-r=stop]');

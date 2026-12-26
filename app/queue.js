@@ -3,7 +3,7 @@
 const isNode=typeof module!=='undefined'&&module.exports;
 const S=isNode?require('./sched.js'):root,C=isNode?require('./course.js'):root,P=isNode?require('./plan.js'):root;
 function cardDue(c,now,ahead){
-  if(c.state===0)return (c.avail==null||c.avail<=now)?c.due:null;
+  if(c.state===0)return (c.avail==null||c.avail<=now+(ahead||0))?c.due:null;
   if(c.state===2)return c.due<S.dayEnd(now)?c.due:null;
   return c.due<=now+(ahead||0)?c.due:null;
 }

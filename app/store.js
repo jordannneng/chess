@@ -6,13 +6,19 @@ const course=isNode?require('./course.js'):root;
 const KEY='opening-trainer-v2',OLDLEARN='opening-trainer-v1-learn',DAY=864e5;
 function spreadNew(keys,now,perDay){const out={},e=sched.dayEnd(now);keys.forEach((k,i)=>{const d=Math.floor(i/perDay);out[k]=d===0?now:e+(d-1)*DAY});return out}
 function newer(a,b){if(!a)return b;if(!b)return a;return (b.t||0)>(a.t||0)?b:a}
+/* cards for moves of finished lessons that have none yet. Moves added to a line after you learned it get intro:1:
+   the first review shows them instead of asking (session.js) */
 function migrateDone(st,progress,courses,now){
-  const keys=[];
+  const keys=[],intro=new Set();
   for(const c of courses){const p=progress[c.id];if(!p||!p.done)continue;
+    const add=[];
     for(const m of c.modules)for(const l of m.lessons){if(!p.done[l.id])continue;
-      for(const pos of course.lessonPositions(c,m,l))if(!st.cards[pos.key]&&!keys.includes(pos.key))keys.push(pos.key)}}
+      for(const pos of course.lessonPositions(c,m,l))if(!st.cards[pos.key]&&!add.includes(pos.key))add.push(pos.key)}
+    if(!add.length)continue;
+    keys.push(...add);const recs=Object.values(p.done);
+    if(recs.every(d=>Array.isArray(d.lines))){const taught=new Set(recs.flatMap(d=>d.lines).flatMap(x=>course.keysAlong(c,x.split(' '))));add.forEach(k=>{if(!taught.has(k))intro.add(k)})}}
   const av=spreadNew(keys,now,40);
-  for(const k of keys)st.cards[k]={...sched.newCard(now),avail:av[k],t:now};
+  for(const k of keys)st.cards[k]={...sched.newCard(now),avail:av[k],t:now,...(intro.has(k)&&{intro:1})};
   return keys.length;
 }
 /* Merge another device's saved state into dst (export/import, later sync). Newest card and course progress win, review logs are unioned. */
