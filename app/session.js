@@ -1,14 +1,16 @@
-/* Session: reviews first, then the next lesson, then a final pass over today's misses. */
+/* Session: reviews first, then the next lesson, then a final pass over today's misses.
+   A miss ends the line. Due moves past it wait (plan.js) until the line has been replayed and the move answered right. */
 let sess=null,rv=null;
 const AUTO_MS=300,FAST_MS=90;
 function startSession(scope){
-  sess={scope:scope||null,reviewed:0,missed:0,lessons:0,missedKeys:new Set(),grades:[0,0,0,0],scoped:null,asked:new Set()};
-  if(scope){sess.scoped=buildQueue(ST,COURSES,Date.now(),scope).reviews}
+  sess={scope:scope||null,reviewed:0,missed:0,lessons:0,missedKeys:new Set(),grades:[0,0,0,0]};
+  if(scope)sess.scope={...scope,asked:new Set()};
   showView("play");nextStep();
 }
 function nextStep(){
   const now=Date.now();
-  if(sess.scope){const r=sess.scoped.shift();if(r)return playReview(r);return endSession()}
+  if(sess.scope){for(const ahead of [0,pullAhead(now)]){const s=buildQueue(ST,COURSES,now,sess.scope,ahead);if(s.reviews.length)return playReview(s.reviews[0])}
+    return endSession()}
   let q=buildQueue(ST,COURSES,now);
   if(q.reviews.length)return playReview(q.reviews[0]);
   if(q.lesson&&!sess.lessonOpen){const L=q.lesson;sess.lessonOpen=true;return startLesson(L.course.id,L.mi,L.li,ok=>{sess.lessonOpen=false;if(!ok){sess.stopLessons=true;return endSession()}sess.lessons++;nextStep()})}
@@ -18,8 +20,8 @@ function nextStep(){
 }
 function lessonTitleOf(r){for(const m of r.course.modules)for(const l of m.lessons)if(l.id===r.line.lesson)return {m:m.title,l:l.title};return {m:r.course.name,l:""}}
 function playReview(r){
-  rv={r,ply:0,stops:new Set(r.stops),fast:false,missAt:-1,waiting:false,ended:false,timer:null};
-  boardSide=r.course.side;boardCtl={canMove:()=>rv&&rv.waiting,canPremove:()=>!!rv&&!rv.waiting&&rv.ply<rv.r.mv.length,play:rvPlay};
+  rv={r,ply:0,stops:new Set(r.passes||r.stops),fast:false,stopped:false,waiting:false,ended:false,timer:null};
+  boardSide=r.course.side;boardCtl={canMove:()=>rv&&rv.waiting,canPremove:()=>!!rv&&!rv.waiting&&!rv.stopped&&rv.ply<rv.r.mv.length,play:rvPlay};
   setPos([],0);
   $("panel").onclick=rvClick;
   $("panel").innerHTML=`<div class="phead"><div><div class="lmeta">${esc(r.course.name)}</div><h2 class="pname">Review</h2></div><button class="btn quiet" data-r="stop">Stop</button></div>
@@ -40,7 +42,7 @@ function rvAuto(){
   clearTimeout(rv.timer);const r=rv.r;
   if(rv.ply>=r.mv.length)return rvEnd();
   if(r.line.keys[rv.ply]){rv.waiting=true;rv.fast=false;rv.turnAt=performance.now();
-    if(rv.missAt!==rv.ply)note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`);renderScore();firePremove();return}
+    note(`<p>${rv.ply<2&&r.course.side==="w"?"Your first move.":"Your move."}</p>`);renderScore();firePremove();return}
   const me=rv;rv.timer=setTimeout(()=>{if(rv!==me)return;lastMv=game.move(r.mv[rv.ply]);rv.ply++;arrows=[];renderBoard();renderScore();rvAuto()},rv.fast?FAST_MS:AUTO_MS);
 }
 function note(h){$("rNote").innerHTML=h}
@@ -53,17 +55,16 @@ function gradeKey(key,rating){
 }
 function rvPlay(san){
   if(!rv||!rv.waiting)return;const r=rv.r,ply=rv.ply,key=r.line.keys[ply];
-  if(rv.missAt===ply){if(san!==r.mv[ply]){shakeEl("rNote");renderBoard();return}
-    rv.missAt=-1;lastMv=game.move(san);rv.ply++;rv.waiting=false;arrows=[];renderBoard();rvAuto();return}
   const j=judgeMove(r.mv,ply,san,ALTS),due=rv.stops.has(ply),g=gradeFor(due,j.kind,rv.turnAt==null?null:performance.now()-rv.turnAt);
   rv.res=rv.res||{};
   if(j.kind==="alt"){untimed();note(`<p>${esc(san)} is playable, but your line plays something else. Try again.</p>`);shakeEl("rNote");renderBoard();return}
   if(g!==null){gradeKey(key,g);sess.reviewed++;sess.grades[g]++}
   if(j.kind==="miss"){
-    sess.missed++;sess.missedKeys.add(key);rv.res[ply]="miss";rv.missAt=ply;
+    sess.missed++;sess.missedKeys.add(key);rv.res[ply]="miss";rv.waiting=false;rv.stopped=true;markAsked();
     const want=r.mv[ply];arrows=[arrowOfSan(game,san,ARROW.r),arrowOfSan(game,want,ARROW.g)].filter(Boolean);
     const why=whyAt(LN,r.mv,ply);
-    note(`<p class="bad">Not ${esc(san)}. The move is <b>${esc(mvNum(ply,want))}</b>.</p>${why?`<p class="why">${esc(why)}</p>`:""}${mistakeHTML(game,san)}<p class="lmeta">Play it to carry on.</p>`);
+    note(`<p class="bad">Not ${esc(san)}. The move is <b>${esc(mvNum(ply,want))}</b>.</p>${why?`<p class="why">${esc(why)}</p>`:""}${mistakeHTML(game,san)}<p class="lmeta">The line stops here and comes back from move 1.</p>`);
+    contBtn();
     shakeEl("rNote");renderBoard();renderScore();$("panel").scrollTop=1e6;return; /* small phones: the explanation is below the move list */
   }
   rv.res[ply]="ok";rv.waiting=false;
@@ -71,16 +72,18 @@ function rvPlay(san){
   else{lastMv=game.move(san);rv.ply++;note("")}
   arrows=[];renderBoard();renderScore();rvAuto();
 }
+function contBtn(){$("rCtl").innerHTML=`<button class="btn pri" data-r="next">Continue</button>`;$("rCtl").querySelector("button").focus()}
+/* scoped reviews: every stop up to here has had its turn */
+function markAsked(){const a=sess.scope&&sess.scope.asked;if(a)for(const i of rv.stops)if(i<=rv.ply)a.add(rv.r.line.keys[i])}
 function rvEnd(){
-  const r=rv.r;ST.lastPlayed[r.lineId]=Date.now();saveLocal();putMeta();rv.waiting=false;rv.ended=true;renderEval();
+  const r=rv.r;markAsked();ST.lastPlayed[r.lineId]=Date.now();saveLocal();putMeta();rv.waiting=false;rv.ended=true;renderEval();
   const t=lessonTitleOf(r);
-  $("rCtl").innerHTML=`<button class="btn pri" data-r="next">Continue</button>`;
   note(`<p class="lineName">${esc(t.l)}</p><p class="lmeta">${esc(t.m)}</p><p class="lmeta mono">${esc(fmtLine(r.mv,0))}</p>`);
-  renderScore();$("rCtl").querySelector("button").focus();
+  renderScore();contBtn();
 }
 function rvClick(e){
   const b=e.target.closest("button");if(!b)return;const a=b.dataset.r;
-  if(a==="fast"&&rv){rv.fast=true;if(!rv.waiting){clearTimeout(rv.timer);rvAuto()}}
+  if(a==="fast"&&rv&&!rv.stopped){rv.fast=true;if(!rv.waiting){clearTimeout(rv.timer);rvAuto()}}
   if(a==="next"){rv=null;nextStep()}
   if(a==="stop"){if(rv)clearTimeout(rv.timer);rv=null;endSession()}
 }
@@ -98,4 +101,4 @@ function endSession(){
   renderBoard();
 }
 document.addEventListener("keydown",e=>{if(!rv||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
-  if(e.key===" "&&!rv.waiting&&rv.ply<rv.r.mv.length){e.preventDefault();rv.fast=true;clearTimeout(rv.timer);rvAuto()}});
+  if(e.key===" "&&!rv.waiting&&!rv.stopped&&rv.ply<rv.r.mv.length){e.preventDefault();rv.fast=true;clearTimeout(rv.timer);rvAuto()}});

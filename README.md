@@ -20,6 +20,7 @@ node test/sync_ui.cjs                  # two devices signing in and syncing agai
 node test/premove.cjs                  # premoves in a review: set, played after the reply, cancelled, dropped
 node test/lesson_nav.cjs               # lesson step buttons and Why not? navigation
 node test/grading.cjs                  # speed grading and pulling later-today cards early
+node test/lock.cjs                     # a miss stops the line and holds back the moves past it
 node test/insight.cjs                  # captured pieces, eval bar and mistake explanations
 node tools/icons.cjs                   # redraw the app icons from the board knight
 node tools/freq.js                     # refresh vendor/freq.json after changing the courses (needs explorer.lichess.ovh)
@@ -30,6 +31,7 @@ How reviews are scheduled:
 
 - Each card aims for its own recall target, from how often the position comes up when you play your course moves against 1000-1599 rapid players (`vendor/freq.json`, Lichess explorer). 95% if you meet it in 30% of games in that opening, 80% if it is 1 in 200, a log scale between. The retention setting slides the whole range.
 - A right answer is Good, or Hard if it took over 5 seconds (`app/judge.js`). Easy is never used. A miss is Again. Time with the app in the background isn't counted.
+- A miss ends the line. Moves past it, in every line that goes through it, wait ungraded until you replay the line from move 1 and get that move right. The missed card carries `miss: 1` until then (`app/plan.js`).
 - When the due cards are done, anything else due before the 4 AM rollover is pulled in.
 
 What the board and the notes show (`app/insight.js`):

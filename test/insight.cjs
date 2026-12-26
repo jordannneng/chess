@@ -7,7 +7,7 @@ const bar=p=>p.evaluate(()=>{const e=document.getElementById('ev');return {on:ge
 const review=(p,wrong)=>p.evaluate(wrong=>{ls=null;const c=COURSES.find(c=>c.side==='b'),les=c.modules.filter(m=>!m.nocards).flatMap(m=>m.lessons);
   const has=mv=>mv.findIndex((s,i)=>i%2&&i>4&&Object.values(MISTAKES[posId(setTo(mv.slice(0,i)))]||{}).some(x=>x[2]>=100));
   const l=courseLines(c,new Set(les.map(l=>l.id))).find(x=>has(x.mv)>0),keys=keysAlong(c,l.mv);window.AT=has(l.mv);
-  keys.forEach(k=>{if(k)ST.cards[k]={...newCard(Date.now()),t:1}});sess={reviewed:0,missed:0,lessons:0,missedKeys:new Set(),grades:[0,0,0,0],scope:{},scoped:[]};
+  keys.forEach(k=>{if(k)ST.cards[k]={...newCard(Date.now()),t:1}});sess={reviewed:0,missed:0,lessons:0,missedKeys:new Set(),grades:[0,0,0,0],scope:null};
   showView('play');playReview({course:c,line:{keys,lesson:l.lesson},mv:l.mv,stops:[AT],lineId:l.id})},wrong);
 const upTo=async(p,end)=>{for(let i=0;i<300;i++){const done=await p.evaluate(end=>{if(end?rv.ended:rv.waiting&&rv.ply===AT)return true;if(rv.waiting)boardCtl.play(rv.r.mv[rv.ply]);return false},end);if(done)return;await sleep(30)}throw new Error('review stuck')};
 const p=await b.newPage({viewport:{width:1200,height:800},deviceScaleFactor:2});p.on('pageerror',e=>errs.push(e.message));await p.goto(file);await sleep(200);
@@ -27,7 +27,7 @@ await review(p);ok(!(await bar(p)).on,'no bar while a review is running');await 
 const ex=await p.evaluate(()=>{const w=Object.entries(MISTAKES[posId(game)]).find(x=>x[1][2]>=100);boardCtl.play(w[0]);return {why:whyAt(LN,rv.r.mv,rv.ply),san:w[0],note:w[1][1]}});
 let txt=await p.$eval('#rNote',e=>e.innerText);ok(txt.includes(ex.why)&&txt.includes(ex.note)&&txt.includes('costs about'),'a miss explains the right move and the common mistake: '+txt.replace(/\n+/g,' / '));
 ok(!(await bar(p)).on,'still no bar after a miss');if(out)await p.screenshot({path:out+'/miss.png'});
-await upTo(p,true);s=await bar(p);ok(s.on&&s.side.includes(' b'),'bar appears once the line is finished: '+s.txt);await sleep(400);if(out)await p.screenshot({path:out+'/done.png'});
+await review(p);await upTo(p,true);s=await bar(p);ok(s.on&&s.side.includes(' b'),'bar appears once the line is finished: '+s.txt);await sleep(400);if(out)await p.screenshot({path:out+'/done.png'});
 await review(p);await upTo(p);await p.evaluate(()=>{const g=MISTAKES[posId(game)]||{};boardCtl.play(game.moves().find(m=>!g[m]&&m!==rv.r.mv[rv.ply]&&judgeMove(rv.r.mv,rv.ply,m,ALTS).kind==='miss'))});
 txt=await p.$eval('#rNote',e=>e.innerText);ok(txt.includes(ex.why)&&!/% of games/.test(txt),'a rare mistake only gets the reason for the right move');
 /* phones: board and explanation both visible */

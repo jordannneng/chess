@@ -40,3 +40,6 @@ test('a card graded at higher retention is due sooner',()=>{configure({fuzz:fals
   assert.ok(grade(c,3,t,.95).card.due<grade(c,3,t,.8).card.due);assert.equal(grade(c,3,t).card.due,grade(c,3,t,.9).card.due)});
 test('changed settings apply to per-card retention too',()=>{configure({fuzz:false});const [c,t]=mature();grade(c,3,t,.8);
   configure({fuzz:false,maxIvl:2});assert.ok(grade(c,3,t,.8).card.due-t<=3*DAY)});
+test('a miss marks the card until the next right answer',()=>{const S=require('../app/sched.js'),t=Date.UTC(2026,11,20);
+  const m=S.grade(S.newCard(t),1,t).card;assert.equal(m.miss,1);assert.equal(S.grade(m,1,t+6e5).card.miss,1);
+  assert.ok(!('miss' in S.grade(m,2,t+6e5).card));assert.ok(!('miss' in S.grade(S.newCard(t),3,t).card))});
